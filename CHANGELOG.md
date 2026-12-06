@@ -50,7 +50,7 @@ and numpy, and is installable from PyPI as `verse-lib`.
 * Demos repaired: linear thermostat (both), Van der Pol, thermostat and spacecraft with star sets, 3-D heat,
   gearbox (both), highway `m1_1c2n`, quadrotor `m5_3q`, uncertain dynamics, 1-D motion (its velocity guards fired
   forever in verification), and the traffic signal (its agents were never in the repository; new ones are included).
-  All 51 demo and tutorial scripts pass on Ubuntu and macOS with Python 3.10 and 3.13.
+  All 58 demo and tutorial scripts pass on Ubuntu and macOS with Python 3.10 and 3.13.
 
 ### Packaging, CI and documentation
 
