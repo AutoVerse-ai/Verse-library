@@ -430,7 +430,5 @@ if __name__ == "__main__":
     theta_ref = [0, np.pi/2]
     print(f'Diff bounds: {angular_bounds_diff_correct(theta, theta_ref)}')
 
-""" 
-NOTE: The wrap-around logic in _intervals_overlap_or_adjacent_wrapped handles edge cases
-where intervals cross the -π/π boundary. Test thoroughly when modifying merge behavior.
-"""
+# NOTE: The wrap-around logic in _intervals_overlap_or_adjacent_wrapped handles edge cases
+# where intervals cross the -π/π boundary. Test thoroughly when modifying merge behavior.

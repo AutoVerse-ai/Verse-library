@@ -11,23 +11,22 @@ from .bounded_angular import angular_span_rect_parser, angular_bounds_diff_corre
 from .bounded_map import get_heading_bounds_optimized, get_lateral_distance_bounds_optimized
 import itertools
 from .bounded_piecewise import bounded_piecewise_z3, parse_piecewise_function
-import pickle
-import os
-from pathlib import Path
-import hashlib
+from . import _cache
 
-def get_cache_key(input_bounds, function_name):
-    """Generate a unique key for the input bounds and function name using MD5 hash."""
-    bounds_str = str(input_bounds)
-    combined_str = f"{bounds_str}_{function_name}"
-    return hashlib.md5(combined_str.encode()).hexdigest()
+def _parse_key(kind, func, input_bounds, piecewise_functions, track_mode, track_map, num_splits=1):
+    return _cache.make_key(
+        kind,
+        _cache.function_fingerprint(func),
+        input_bounds,
+        [_cache.function_fingerprint(f) for f in (piecewise_functions or [])],
+        _cache.object_fingerprint(track_mode),
+        _cache.object_fingerprint(track_map),
+        num_splits,
+    )
 
 def clear_parse_cache():
-    """Clear all cached parse_function results."""
-    cache_dir = Path(__file__).parent / "parse_cache"
-    if cache_dir.exists():
-        for f in cache_dir.glob("parse_*.pkl"):
-            f.unlink()
+    """Clear all cached parse_function and parse_function_array results."""
+    _cache.clear("parse")
 
 def parse_function_array(func: Callable, input_bounds: List[List[float]], piecewise_functions: List[Callable] = None, track_mode=None, track_map=None, cache: bool = True, logging: bool = False, num_splits: int = 1):
     """
@@ -44,19 +43,15 @@ def parse_function_array(func: Callable, input_bounds: List[List[float]], piecew
         num_splits: Number of splits per dimension (default 1, no partitioning)
     
     Returns:
-        unioned_bounds: dict of arg_name-bound pairs
+        unioned_bounds: dict mapping each variable to a list of (min, max) bounds
     
     Notes
     -----
-        Caching is enabled by default because `verify` typically calls sense many times with the same arguments. 
+        Caching is enabled by default because `verify` typically calls sense many times with the same arguments.
+        The cache key covers the function's source, the bounds, and every other argument (see `_cache`).
         
     """
 
-    # NOTE: Create cache directory if it doesn't exist in the verse/analysis/parsed_wrap directory
-    # NOTE: Consider allow users to specify path as well
-    cache_dir = Path(__file__).parent / "parse_cache"
-    cache_dir.mkdir(exist_ok=True)
-    
     # NOTE: Extracting arg names for later
     sig = inspect.signature(func)
     arg_names = list(sig.parameters.keys())
@@ -73,27 +68,22 @@ def parse_function_array(func: Callable, input_bounds: List[List[float]], piecew
         if min_val > max_val:
             raise ValueError(f"For argument {arg_names[i]}, expected max_val to be greater than min_val, got {min_val} (min_val) > {max_val} (max_val)")
     
-    # NOTE: Create dict format for cache key
-    parsed_input_bounds_for_key = {}
-    for name, bounds in zip(arg_names, input_bounds):
-        parsed_input_bounds_for_key[name] = [(bounds[0], bounds[1])]
-    
-    # NOTE: Generate cache key from input bounds and function name
-    cache_key = get_cache_key(parsed_input_bounds_for_key, func.__name__)
-    cache_file = cache_dir / f"parse_{cache_key}.pkl"
-    
-    # NOTE: Check if cached result exists
-    if cache_file.exists():
-        with open(cache_file, 'rb') as f:
-            unioned_bounds, _ = pickle.load(f)
-            return unioned_bounds
-    
+    key_bounds = [(float(lo), float(hi)) for lo, hi in input_bounds]
+    cache_key = _parse_key("array", func, key_bounds, piecewise_functions, track_mode, track_map, num_splits)
+    if cache:
+        hit = _cache.load("parse", cache_key)
+        if hit is not None:
+            return hit
+
     if num_splits == 1:
         parsed_input_bounds = {}
         for name, bounds in zip(arg_names, input_bounds):
             min_val, max_val = bounds
             parsed_input_bounds[name] = [(min_val, max_val)]
-        return parse_function(func, parsed_input_bounds, piecewise_functions, track_mode, track_map, cache, logging)
+        unioned_bounds, _ = parse_function(func, parsed_input_bounds, piecewise_functions, track_mode, track_map, cache, logging)
+        if cache:
+            _cache.store("parse", cache_key, unioned_bounds)
+        return unioned_bounds
     
     # NOTE: Domain partitioning: generate splits for each dimension if bounds are non-trivial
     splits = []
@@ -130,8 +120,7 @@ def parse_function_array(func: Callable, input_bounds: List[List[float]], piecew
             unioned_bounds[var] = [(min(all_mins), max(all_maxs))]
     
     if cache:
-        with open(cache_file, 'wb') as f:
-            pickle.dump((unioned_bounds, None), f)
+        _cache.store("parse", cache_key, unioned_bounds)
 
     return unioned_bounds
 
@@ -146,16 +135,13 @@ def parse_function(func: Callable, input_bounds: Dict[str, List[Tuple[float, flo
     Returns:
         (current_bounds, bounds_history): Tuple where current_bounds is a dict mapping arg_names to bounds, which is a list of bounds, and bounds_history, which is a list that contains the entire revision history of current_bounds.
     """
-    cache_dir = Path(__file__).parent / "parse_cache"
-    cache_dir.mkdir(exist_ok=True)
-    
-    cache_key = get_cache_key(input_bounds, func.__name__)
-    cache_file = cache_dir / f"parse_{cache_key}.pkl"
-    
-    if cache_file.exists():
-        with open(cache_file, 'rb') as f:
-            return pickle.load(f)
-        
+    key_bounds = {k: [tuple(float(x) for x in b) for b in v] for k, v in input_bounds.items()}
+    cache_key = _parse_key("function", func, key_bounds, piecewise_functions, track_mode, track_map)
+    if cache and not parent_cache:
+        hit = _cache.load("parse", cache_key)
+        if hit is not None:
+            return hit
+
     source = inspect.getsource(func)
     source = textwrap.dedent(source)
     tree = ast.parse(source)
@@ -200,8 +186,7 @@ def parse_function(func: Callable, input_bounds: Dict[str, List[Tuple[float, flo
             raise Exception(f'Line is of type {type(stmt)} instead of assign or return.')
     
     if cache and not parent_cache:
-        with open(cache_file, 'wb') as f:
-            pickle.dump((current_bounds, bounds_history), f)
+        _cache.store("parse", cache_key, (current_bounds, bounds_history))
 
     return current_bounds, bounds_history
 
@@ -401,6 +386,8 @@ def temp_func({', '.join(args)}):
             
             lower_bounds.append(lb)
             upper_bounds.append(ub)
+        except ImportError:
+            raise  # auto_LiRPA missing: keep the install instructions
         except Exception as e:
             if isinstance(e, TypeError) and ("Output of the model is expected to be a single torch.Tensor. Actual type: <class 'int'>" in str(e) or "Output of the model is expected to be a single torch.Tensor. Actual type: <class 'float'>" in str(e)):
                 try:
@@ -461,9 +448,7 @@ if __name__ == "__main__":
         for bound in bounds:
             print(f"  {var} ∈ [{bound[0]:.6f}, {bound[-1]:.6f}]")
 
-""" 
-NOTE: The most complex part requiring some attention is the handling of piecewise functions
-and the interaction between Z3 optimization (bounded_piecewise_z3) and CROWN-based bound
-propagation. The compute_expression_bounds_with_parsed_sensor function dispatches to different
-handlers based on function type, which can create subtle edge cases when functions are nested.
-"""
+# NOTE: The most complex part requiring some attention is the handling of piecewise functions
+# and the interaction between Z3 optimization (bounded_piecewise_z3) and CROWN-based bound
+# propagation. The compute_expression_bounds_with_parsed_sensor function dispatches to different
+# handlers based on function type, which can create subtle edge cases when functions are nested.

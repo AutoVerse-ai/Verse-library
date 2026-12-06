@@ -2,16 +2,26 @@ import ast
 import inspect, textwrap
 import torch
 import torch.nn as nn
-from auto_LiRPA import BoundedModule, BoundedTensor, PerturbationLpNorm
+try:
+    from auto_LiRPA import BoundedModule, BoundedTensor, PerturbationLpNorm
+except ImportError as _err:  # CROWN bounds are optional; everything else in Verse works without them
+    _LIRPA_IMPORT_ERROR = _err
+    _LIRPA_MESSAGE = (
+        "CROWN bounds for sensor programs need auto_LiRPA, which is not installed. Install it with\n"
+        "    pip install \"auto_LiRPA @ git+https://github.com/Verified-Intelligence/auto_LiRPA.git@e393035\"\n"
+        "(see the Verse README, section 'Sensor programs and CROWN')."
+    )
+
+    def _missing_lirpa(*args, **kwargs):
+        raise ImportError(_LIRPA_MESSAGE) from _LIRPA_IMPORT_ERROR
+
+    BoundedModule = BoundedTensor = PerturbationLpNorm = _missing_lirpa
 from .bounded_angular import box_extreme_error
 import time
 from multiprocessing import Pool
 from itertools import product
 import numpy as np
-import pickle
-import os
-from pathlib import Path
-import hashlib
+from . import _cache
 
 FUNC_MAP = {
     "sin": "torch.sin",
@@ -22,19 +32,9 @@ FUNC_MAP = {
     "norm": "norm",
 }
 
-def get_cache_key(input_bounds, function_name):
-    """Generate a unique key for the input bounds and function name"""
-    # Convert bounds to string and combine with function name
-    bounds_str = str(input_bounds.tolist())
-    combined_str = f"{bounds_str}_{function_name}"
-    return hashlib.md5(combined_str.encode()).hexdigest()
-
 def clear_sensor_cache():
-    """Clear all cached sensor results"""
-    cache_dir = Path(__file__).parent / "sensor_cache"
-    if cache_dir.exists():
-        for f in cache_dir.glob("bounds_*.pkl"):
-            f.unlink()
+    """Clear all cached parsed_sensor results."""
+    _cache.clear("sensor")
 
 def norm(x, *args, **kwargs):
     """
@@ -276,28 +276,24 @@ def parsed_sensor(sensor_function, inputs=None, input_bounds=None, device="cpu",
     """
 
     if sim:
-        # ... existing simulation code ...
         if inputs is None:
             raise ValueError("inputs required for simulation mode")
+        model = TorchFuncModule(sensor_function)
         torch_inputs = [torch.tensor([x], dtype=torch.float32) for x in inputs]
-        return model(*torch_inputs).numpy()
+        with torch.no_grad():
+            return model(*torch_inputs).numpy()
     
     if input_bounds is None:
         raise ValueError("input_bounds required for bound computation mode")
     
-    # Create cache directory if it doesn't exist
-    cache_dir = Path(__file__).parent / "sensor_cache" # this creates the folder at aprod, can change later to just Path("--") if I'd rather create the folder in the working directory instead
-    cache_dir.mkdir(exist_ok=True)
-    
-    # Generate cache key from input bounds and function name
-    cache_key = get_cache_key(np.array(input_bounds), sensor_function.__name__)
-    cache_file = cache_dir / f"bounds_{cache_key}_splits_{num_splits}.pkl"
-    
-    # Check if cached result exists
-    if cache_file.exists():
-        with open(cache_file, 'rb') as f:
-            return pickle.load(f)
-        
+    cache_key = _cache.make_key(
+        "parsed_sensor", _cache.function_fingerprint(sensor_function),
+        [(float(lo), float(hi)) for lo, hi in input_bounds], num_splits, str(device),
+    )
+    hit = _cache.load("sensor", cache_key)
+    if hit is not None:
+        return hit
+
     model = TorchFuncModule(sensor_function)
     dummy_inputs = tuple([torch.zeros(1, 1) for _ in input_bounds])
     lirpa_model = BoundedModule(model, dummy_inputs, device=device)
@@ -346,8 +342,7 @@ def parsed_sensor(sensor_function, inputs=None, input_bounds=None, device="cpu",
             global_lb = np.minimum(global_lb, lb)
             global_ub = np.maximum(global_ub, ub)
     
-    with open(cache_file, 'wb') as f:
-        pickle.dump((global_lb, global_ub), f)
+    _cache.store("sensor", cache_key, (global_lb, global_ub))
 
     return global_lb, global_ub
 
