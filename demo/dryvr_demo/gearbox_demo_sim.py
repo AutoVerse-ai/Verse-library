@@ -12,7 +12,9 @@ class AgentMode(Enum):
 
 
 if __name__ == "__main__":
-    input_code_name = "./demo/dryvr_demo/sleeve_controller.py"
+    import os
+    script_dir = os.path.realpath(os.path.dirname(__file__))
+    input_code_name = os.path.join(script_dir, "sleeve_controller.py")
     scenario = Scenario()
 
     car = sleeve_agent("sleeve", file_name=input_code_name)

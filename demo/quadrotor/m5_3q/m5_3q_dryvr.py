@@ -132,4 +132,6 @@ if __name__ == "__main__":
         run()
         bench.swap_dl("test2", input_code_name)
         run(True)
+    else:
+        run(True)
     bench.report()

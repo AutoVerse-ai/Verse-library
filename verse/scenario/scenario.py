@@ -192,6 +192,8 @@ class Scenario:
             )
 
     def _check_init(self):
+        if not self.agent_dict:
+            raise ValueError("Scenario has no agents; call add_agent before simulate or verify")
         for agent_id in self.agent_dict.keys():
             assert agent_id in self.init_dict, "init of {} not initialized".format(agent_id)
             assert agent_id in self.init_mode_dict, "init_mode of {} not initialized".format(
@@ -552,6 +554,9 @@ class Benchmark:
 
     def report(self):
         print("report:")
+        if not hasattr(self, "traces"):
+            print("no run yet")
+            return
         print("#agents:", self.num_agent)
         print("agent type:", self.agent_type)
         print("map name:", self.map_name)
