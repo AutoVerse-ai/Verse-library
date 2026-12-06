@@ -42,6 +42,7 @@ dependencies = [
     "polytope>=0.2.5",
     "z3-solver>=4.12",
     "cvxpy>=1.4",
+    "highspy>=1.7",  # HiGHS, the MPC solver of the spacecraft demos
     "ray>=2.9",
     "networkx>=3.0",
     "graphviz>=0.20",
