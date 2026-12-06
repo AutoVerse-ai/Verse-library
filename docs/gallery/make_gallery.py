@@ -22,13 +22,14 @@ sys.path.insert(0, HERE)
 # renderer in render.py; "map": False leaves the scenario's map out of the figure.
 CHIEF = dict(x=0, y=0, label="chief", color="black", marker="*")
 NPC = "#9a9a9a"
+from render import PALETTE  # noqa: E402
 GALLERY = {
     "spacecraft_reach_avoid": dict(
         kind="gif", script="demo/spacecraft/reach_avoid/verify_reach_avoid.py", args=["--no-plot"], map=False,
         title="Spacecraft reach-avoid",
         opts=dict(agents=["deputy"], labels={"deputy": "deputy (reachable set)"}, footprint=None, equal=True,
                   figsize=(5.0, 8.6), x_title="x (km)", y_title="y (km)", time_scale=1 / 60, time_unit="min",
-                  frames=100, legend_loc="upper right",
+                  frames=100, legend_loc="upper right", ring=True,
                   markers=[CHIEF, dict(x=0, y=-75, label="obstacle spacecraft", color="#555", marker="s")],
                   circles=[dict(x=0, y=-75, r=5, label="5 km avoidance radius", color="#555")])),
     "spacecraft_switch_track": dict(
@@ -36,23 +37,24 @@ GALLERY = {
         title="Two deputies switching tracks",
         opts=dict(labels={"deputy": "deputy 1", "deputy_ahead": "deputy 2"}, footprint=None, equal=True,
                   figsize=(5.0, 8.6), x_title="x (km)", y_title="y (km)", time_scale=1 / 60, time_unit="min",
-                  frames=100, legend_loc="upper right", markers=[CHIEF])),
+                  frames=100, legend_loc="upper right", ring=True, markers=[CHIEF])),
     "highway": dict(
         kind="gif", script="demo/highway/m2_2c5n/m2_2c5n.py", args=["v"],
         title="Two controlled cars among five NPC cars",
-        opts=dict(labels={"car1": "controlled car 1", "car3": "controlled car 2",
+        opts=dict(heading_dim=3, labels={"car1": "controlled car 1", "car3": "controlled car 2",
                           **{f"car{k}": "NPC cars" for k in (2, 4, 5, 6, 7)}},
-                  colors={"car1": "#d62728", "car3": "#1f77b4", **{f"car{k}": NPC for k in (2, 4, 5, 6, 7)}},
+                  colors={"car1": PALETTE[0], "car3": PALETTE[1], **{f"car{k}": NPC for k in (2, 4, 5, 6, 7)}},
                   frames=100, figsize=(11, 4.6))),
     "highway_animation": dict(
         kind="gif", script="demo/highway/m1_1c2n/m1_1c2n.py", args=["v"],
         title="Highway, one controlled car and two NPC cars: reachable sets",
-        opts=dict(labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"})),
+        opts=dict(heading_dim=3, labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"})),
     "curved_highway": dict(
-        kind="3d", script="demo/highway/m4_1c2n/m4_1c2n.py", args=["v"],
-        title="Curved three-lane road from an OpenDRIVE file: one controlled car, two NPC cars",
-        labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"},
-        x_title="x (m)", y_title="y (m)", t_title="time (s)", time_aspect=0.8, stride=2),
+        kind="gif", script="demo/highway/m4_1c2n/m4_1c2n.py", args=["v"],
+        title="Curved road from an OpenDRIVE file",
+        opts=dict(labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"},
+                  heading_dim=3, equal=True,
+                  figsize=(11, 6.2), frames=100, legend_cols=3)),
     "drone_figure8": dict(
         kind="gif3d", script="demo/quadrotor/m6_2q/m6_2q.py", args=["v"],
         title="Two quadrotors on stacked figure-8 tracks",

@@ -26,19 +26,19 @@ decisions. Safety requirements written as `assert` statements in the decision lo
   </tr>
   <tr>
     <td><img src="docs/source/figs/gallery/drone_figure8.gif"/></td>
-    <td><img src="docs/source/figs/gallery/curved_highway.png"/></td>
+    <td><img src="docs/source/figs/gallery/curved_highway.gif"/></td>
   </tr>
   <tr>
     <td>Two quadrotors on stacked figure-8 tracks. The first may climb or descend to pass the second; both branches
     are verified.</td>
-    <td>A curved three-lane road imported from OpenDRIVE, with time on the vertical axis. The controlled car's
-    reachable set splits where it may overtake.</td>
+    <td>A curved three-lane road imported from OpenDRIVE. The controlled car (blue) may overtake on either side of
+    the car ahead, so its reachable set splits into branches.</td>
   </tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/source/figs/gallery/highway.gif" width="95%"/></td>
   </tr>
   <tr>
-    <td colspan="2">Two controlled cars (red, blue) among five NPC cars (gray) on a five-lane highway. Each lane change
+    <td colspan="2">Two controlled cars (blue, orange) among five NPC cars (gray) on a five-lane highway. Each lane change
     splits a controlled car's reachable set into branches, and Verse verifies every branch.</td>
   </tr>
 </table>
