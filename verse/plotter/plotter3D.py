@@ -68,7 +68,7 @@ def plot_boxes_3d(boxes: Sequence[Tuple[Sequence[float], Sequence[float]]], ax=N
                            color=_color(color), opacity=trans, flatshading=True, name=name,
                            showlegend=name is not None))
     if edge:
-        ax.add_trace(_edge_trace(segments, width=1, opacity=0.4))
+        ax.add_trace(_edge_trace(segments, width=1, opacity=0.12))
     return ax
 
 
