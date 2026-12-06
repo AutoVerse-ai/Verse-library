@@ -48,11 +48,27 @@ class ScenarioConfig:
     pca: bool = True
     """If true, uses the PCA algorithm to generate the starsets, otherwise, uses DryVR and rectangular overapproximations"""
 
+    def __setattr__(self, name, value):
+        if name == "reachability_method" and isinstance(value, str):
+            value = _reachability_method_from_name(value)
+        super().__setattr__(name, value)
+
+
+def _reachability_method_from_name(name: str) -> ReachabilityMethod:
+    """Map a method name such as "DRYVR", "NeuReach" or "MIXMONO_CONT" (case and underscores ignored) to the enum."""
+    key = name.replace("_", "").upper()
+    for method in ReachabilityMethod:
+        if method.name.replace("_", "") == key:
+            return method
+    raise ValueError(f"Unknown reachability method {name!r}; choose from {[m.name for m in ReachabilityMethod]}")
+
 
 class Scenario:
     """A simulation/verification scenario."""
 
-    def __init__(self, config=ScenarioConfig()):
+    def __init__(self, config=None):
+        if config is None:
+            config = ScenarioConfig()
         self.agent_dict: Dict[str, BaseAgent] = {}
         self.simulator = Simulator(config)
         self.verifier = Verifier(config)

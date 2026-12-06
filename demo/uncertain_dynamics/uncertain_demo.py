@@ -17,7 +17,10 @@ if __name__ == "__main__":
 
     script_dir = os.path.realpath(os.path.dirname(__file__))
 
-    bench = Benchmark(sys.argv, reachability_method="MIXMONO_CONT")
+    # These agents' dynamics take a disturbance argument, which only the mixed-monotone verifier supplies,
+    # so verify ("v") unless options are given.
+    argv = sys.argv if len(sys.argv) > 1 else [sys.argv[0], "v"]
+    bench = Benchmark(argv, reachability_method="MIXMONO_CONT")
     bench.agent_type = "C"
     bench.noisy_s = "No"
     car = Agent6("car1")
