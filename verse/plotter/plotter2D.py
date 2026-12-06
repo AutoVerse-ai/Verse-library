@@ -2817,8 +2817,18 @@ def reachtube_tree_single_slice(
         queue += node.child
     return fig
 
-def display_figure(fig: go.Figure):
-    if os.path.exists('/.dockerenv'):
+def display_figure(fig: go.Figure, html_path: str = "verse_figure.html"):
+    """Show a figure. Inside Docker, serve it with Dash on port 8050 when the session is interactive (a terminal
+    is attached, or VERSE_SERVE_FIGURES=1); otherwise save it to `html_path`, so scripts never block."""
+    import sys
+
+    in_docker = os.path.exists('/.dockerenv')
+    serve = os.environ.get("VERSE_SERVE_FIGURES") == "1" or (in_docker and sys.stdin.isatty())
+    if in_docker and not serve:
+        fig.write_html(html_path)
+        print(f"Figure saved to {os.path.abspath(html_path)}")
+        return
+    if in_docker:
         try:
             import dash
             from dash import dcc, html
@@ -2849,6 +2859,6 @@ def display_figure(fig: go.Figure):
             )
         except ImportError:
             print("\n[!] Dash not found. Saving to HTML instead.")
-            fig.write_html("docking_results.html")
+            fig.write_html(html_path)
     else:
         fig.show()

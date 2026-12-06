@@ -228,22 +228,19 @@ Contributors: Nitish Bhupathi Raju, Keyi Shen, Louis Sungwoo Cho, Daniel Zhuang.
 
 ## Publications
 
-**Verse: Semantics and Verification of Hybrid Multi-Agent Scenarios.**
-Yangge Li, Katherine Braught, Alex Yuan, Sayan Mitra. [arXiv:2610.35680](https://arxiv.org/abs/2610.35680), 2026.
+**[Verse: Semantics and Verification of Hybrid Multi-Agent Scenarios](https://arxiv.org/abs/2610.35680).**
+Yangge Li, Katherine Braught, Alex Yuan, Sayan Mitra. arXiv:2610.35680, 2026.
 
-**Formal reasoning for perceptual multi-agent systems: verification, contracts, and synthesis.**
+**[Formal reasoning for perceptual multi-agent systems: verification, contracts, and synthesis](https://mitras.ece.illinois.edu/research/2026/PhD_YanggeLi.pdf).**
 Yangge Li. PhD dissertation, Department of Electrical and Computer Engineering, University of Illinois Urbana-Champaign,
-2026. [PDF](https://mitras.ece.illinois.edu/research/2026/PhD_YanggeLi.pdf),
-[BibTeX](https://mitras.ece.illinois.edu/bibs/YanggeLiPhD.txt)
+2026.
 
-**Tools for formal verification of observation-driven autonomous systems.**
+**[Tools for formal verification of observation-driven autonomous systems](https://mitras.ece.illinois.edu/research/2026/MS_YUAN2026.pdf).**
 Alex Yuan. MS thesis, Department of Electrical and Computer Engineering, University of Illinois Urbana-Champaign, 2026.
-[PDF](https://mitras.ece.illinois.edu/research/2026/MS_YUAN2026.pdf),
-[BibTeX](https://mitras.ece.illinois.edu/bibs/AlexYuanMasters.txt)
 
 **[Verse: A Python library for reasoning about multi-agent hybrid system scenarios](https://link.springer.com/chapter/10.1007/978-3-031-37706-8_18).**
 Yangge Li, Haoqing Zhu, Katherine Braught, Keyi Shen, Sayan Mitra.
-Computer Aided Verification (CAV), LNCS 13964, pages 351–364, 2023. [arXiv](https://arxiv.org/abs/2301.08714)
+Computer Aided Verification (CAV), LNCS 13964, pages 351–364, 2023.
 
 **[Parallel and incremental verification of hybrid automata with Ray and Verse](https://link.springer.com/chapter/10.1007/978-3-031-45329-8_5).**
 Haoqing Zhu, Yangge Li, Keyi Shen, Sayan Mitra.

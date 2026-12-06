@@ -1,7 +1,12 @@
-.venv/
 .git/
+.venv/
+venv/
 **/__pycache__/
-*.pyc
-*.pyd
-*.so
-libs/auto_LiRPA/.git/
+**/*.pyc
+**/*.pkl
+docs/build/
+docs/gallery/.runs/
+dist/
+build/
+*.egg-info/
+animation.gif
