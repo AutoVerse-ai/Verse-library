@@ -3,7 +3,8 @@
 With axial coordinate a (negative before the gate) and the estimated opening centre c, the aim point is
 c + min(a + look, post) n, with lookahead look = clip(0.5 |a|, 1, 4) m: far from the gate the drone cuts toward the
 axis, near the gate it flies along it. A skipped gate is passed beside its frame: the axis is shifted sideways by the
-frame's outer half-width plus ``clearance`` (on the side the drone is already on). When the drone is behind or
+frame's outer half-width plus ``clearance`` and ``extra`` (on the side the drone is already on); the racing agent
+sets ``extra`` to k standard deviations of the gate estimate. When the drone is behind or
 beside the gate's plane, it first flies to a point ``pre`` metres in front of the gate, offset sideways past the frame.
 """
 import numpy as np
@@ -15,14 +16,14 @@ POST = 2.0  # m past the gate before the next gate takes over
 
 
 def funnel_command(gate: Gate, center_est, p_est, v, speed: float, skip: bool, armed: bool, radius: float,
-                   clearance: float = 0.6, pre: float = 3.0) -> Command:
+                   clearance: float = 0.6, pre: float = 3.0, extra: float = 0.0) -> Command:
     n, lat = gate.normal, gate.lateral
     c = np.array(center_est, float)
     rel = p_est - c
     a, side = rel @ n, rel @ lat
     if skip:
         s = 1.0 if side >= 0 else -1.0
-        c = c + s * (gate.outer_half + radius + clearance) * lat
+        c = c + s * (gate.outer_half + radius + clearance + extra) * lat
         rel = p_est - c
         a = rel @ n
     if not armed:  # not yet in front of the gate: go to an entry point in front of it, beside the frame
@@ -41,10 +42,11 @@ def funnel_command(gate: Gate, center_est, p_est, v, speed: float, skip: bool, a
 
 
 def predict_crossing(gate: Gate, center_est, p_est, v, a, speed: float, radius: float, horizon: float = 3.0,
-                     dt: float = 0.05):
-    """Where the drone will cross the gate plane if it commits now, all in the estimated frame: a rollout of this
-    planner on the reduced model (acceleration lag tau) from the estimated state. Returns (lateral, vertical) offsets
-    of the crossing from the estimated opening centre, or None if the drone does not reach the plane in time."""
+                     dt: float = 0.05, skip: bool = False, extra: float = 0.0):
+    """Where the drone will cross the gate plane if it commits now (or skips now, with ``skip``), all in the
+    estimated frame: a rollout of this planner on the reduced model (acceleration lag tau) from the estimated state.
+    Returns (lateral, vertical) offsets of the crossing from the estimated opening centre, or None if the drone does
+    not reach the plane in time."""
     from quad import QuadParams, outer_force, G, E3
 
     P = QuadParams()
@@ -52,7 +54,7 @@ def predict_crossing(gate: Gate, center_est, p_est, v, a, speed: float, radius: 
     c = np.asarray(center_est, float)
     d_prev = (p - c) @ gate.normal
     for _ in range(int(horizon / dt)):
-        cmd = funnel_command(gate, c, p, v, speed, skip=False, armed=True, radius=radius)
+        cmd = funnel_command(gate, c, p, v, speed, skip=skip, armed=True, radius=radius, extra=extra)
         a_cmd = outer_force(p, v, cmd, P) / P.mass - G * E3
         a = a + dt * (a_cmd - a) / P.tau
         p_new = p + dt * v + 0.5 * dt * dt * a

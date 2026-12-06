@@ -1,14 +1,17 @@
-"""Perception contract: what the drone believes about the next gate and about itself, and how wrong it can be.
+"""Perception contract M(x, c): the gate estimates the detector may return in true state x on track c.
 
-The gate detector sees a gate when its centre is inside the camera cone (half-angle ``fov``), closer than ``range``,
-and viewed from the front within ``max_view`` of its normal. Its estimate of the opening centre is off by
-``sigma_gate(d, theta) * u`` in the opening plane, where d is the distance, theta the viewing angle off the normal,
-and u = (u_lat, u_vert) a fixed unknown for the approach. Between detections the drone keeps its best estimate so
-far; before the first detection it knows the gate from the map to ``sigma_map``. Its own position estimate is off by
-``sigma_own * e`` with e = (e_x, e_y, e_z) fixed.
+The detector sees the gate when its centre is inside the camera cone (half-angle ``fov``), closer than ``range``,
+and viewed from the front within ``max_view`` of its normal. With d the distance and theta the viewing angle off
+the gate's normal, it reports a standard deviation sigma(x, c) = (s0 + s1 d + s2 d^2) / cos(theta). Between
+detections the drone keeps its best estimate so far; before the first detection it knows the gate from the map to
+``sigma_map``.
 
-The contract claim is |u| <= k_true on each axis. A policy that commits with ``k`` standard deviations is
-sound when k >= k_true; Monte Carlo runs draw u from N(0, 1) per axis instead, so k sets a coverage probability.
+The contract is the box M(x, c) = {centre + sigma(x, c) (w_lat lateral + w_vert up) : |w_lat|, |w_vert| <= beta}.
+Verification takes every estimate in M: the agent's u_lat and u_vert range over [-beta, beta]. Simulation samples
+one: w = alpha u with u ~ N(0, 1) per gate and axis, where alpha >= 1 is a miscalibration the policy does not know
+(the detector reports sigma, the true spread is alpha sigma). A policy commits on k reported standard deviations,
+so it is sound for the contract when k >= beta, and in simulation its coverage per axis is P(|u| < k / alpha).
+The own-position estimate is off by sigma_own * e, with e fixed per run.
 """
 from dataclasses import dataclass
 
@@ -39,6 +42,12 @@ class Percept:
     sigma: float  # current gate-estimate standard deviation (best so far)
     center_est: np.ndarray  # estimated opening centre
     pos_est: np.ndarray  # estimated own position
+
+
+def contract_box(gate: Gate, sigma: float, beta: float):
+    """M(x, c) for a detector reporting sigma: lower and upper corners of the possible opening-centre estimates."""
+    r = beta * sigma * (np.abs(gate.lateral) + np.abs(gate.up))
+    return gate.center - r, gate.center + r
 
 
 def perceive(gate: Gate, p, cam_axis, u, e_own, best_sigma: float, P: PerceptionParams) -> Percept:

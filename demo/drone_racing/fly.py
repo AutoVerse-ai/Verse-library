@@ -36,8 +36,9 @@ def make_track(name: str, layout: str = None, laps: int = 1):
 
 
 def run(track, k: float = 2.0, speed: float = 5.0, model: str = "full", seed: int = 0, perfect: bool = False,
-        perception: PerceptionParams = None, horizon: float = None, verbose: bool = True):
-    """Simulate one race. Gate-estimate errors u ~ N(0, 1) per gate and axis, own-pose error e ~ N(0, 1) per axis."""
+        perception: PerceptionParams = None, horizon: float = None, verbose: bool = True, alpha: float = 1.0):
+    """Simulate one race. Gate-estimate errors alpha * sigma * u with u ~ N(0, 1) per gate and axis (alpha: the
+    detector's miscalibration); own-pose error e ~ N(0, 1) per axis."""
     perception = perception or PerceptionParams()
     rng = np.random.default_rng(seed)
     n = len(track.sequence())
@@ -46,7 +47,7 @@ def run(track, k: float = 2.0, speed: float = 5.0, model: str = "full", seed: in
     drone = RacingDrone("drone", track, LOGIC, model=model, speed=speed, perception=perception, u_table=u_table)
     scenario = Scenario(ScenarioConfig(parallel=False, print_level=0))
     scenario.add_agent(drone)
-    init = initial_state(track, k, u=(1.0, 1.0), e_own=e_own, model=model)
+    init = initial_state(track, k, u=(alpha, alpha), e_own=e_own, model=model)
     scenario.set_init_single("drone", [init, init], ("Approach",))
     length = sum(np.linalg.norm(b.center - a.center) for a, b in zip(track.sequence()[:-1],
                                                                        track.sequence()[1:]))
@@ -54,7 +55,7 @@ def run(track, k: float = 2.0, speed: float = 5.0, model: str = "full", seed: in
     t0 = time.time()
     tree = scenario.simulate(horizon, 0.02)
     outcome = summarize(tree, n)
-    outcome.update(track=track.name, k=k, speed=speed, model=model, seed=seed, wall=time.time() - t0)
+    outcome.update(track=track.name, k=k, speed=speed, model=model, seed=seed, alpha=alpha, wall=time.time() - t0)
     if verbose:
         print(f"{track.name}: {n} gates, k={k}, {speed} m/s, {model} model, seed {seed}: "
               f"{outcome['passes']} passed, {outcome['misses']} skipped/missed, {outcome['collisions']} collisions, "
@@ -99,11 +100,12 @@ if __name__ == "__main__":
     ap.add_argument("--speed", type=float, default=5.0)
     ap.add_argument("--model", default="full", choices=["full", "reduced"])
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--alpha", type=float, default=1.0, help="true error spread / reported sigma")
     ap.add_argument("--perfect", action="store_true", help="no perception or own-pose error")
     ap.add_argument("--plot", action="store_true")
     a = ap.parse_args()
     tr = make_track(a.track, a.layout, a.laps)
-    tree, out = run(tr, a.k, a.speed, a.model, a.seed, a.perfect)
+    tree, out = run(tr, a.k, a.speed, a.model, a.seed, a.perfect, alpha=a.alpha)
     if a.plot:
         import plot_race
         plot_race.topdown(tree, tr, os.path.join(_HERE, f"{tr.name}_k{a.k:g}_s{a.seed}.png"))

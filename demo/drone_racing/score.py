@@ -33,11 +33,11 @@ def expand(spec: str):
 def one(job):
     import fly
 
-    track_name, layout, k, speed, seed, model = job
+    track_name, layout, k, speed, seed, model, alpha = job
     track = fly.make_track(track_name, layout)
-    _, o = fly.run(track, k, speed, model, seed, verbose=False)
+    _, o = fly.run(track, k, speed, model, seed, verbose=False, alpha=alpha)
     n = len(track.sequence())
-    return dict(track=track_name, k=k, speed=speed, seed=seed, model=model, gates=n, passes=o["passes"],
+    return dict(track=track_name, k=k, speed=speed, alpha=alpha, seed=seed, model=model, gates=n, passes=o["passes"],
                 misses=o["misses"], collisions=o["collisions"], not_flown=n - o["passes"] - o["misses"] - o["collisions"],
                 finish=o["finish_time"] if o["finish_time"] is not None else "", wall=round(o["wall"], 2))
 
@@ -50,11 +50,12 @@ def main():
     ap.add_argument("--speed", default="5")
     ap.add_argument("--seeds", type=int, default=30)
     ap.add_argument("--model", default="reduced")
+    ap.add_argument("--alpha", default="1", help="detector miscalibration: true error spread / reported sigma")
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--out", default="scores.csv")
     a = ap.parse_args()
-    jobs = [(t, a.layout, float(k), float(v), s, a.model) for t in expand(a.tracks) for k in a.k.split(",")
-            for v in a.speed.split(",") for s in range(a.seeds)]
+    jobs = [(t, a.layout, float(k), float(v), s, a.model, float(al)) for t in expand(a.tracks)
+            for k in a.k.split(",") for v in a.speed.split(",") for al in a.alpha.split(",") for s in range(a.seeds)]
     with ProcessPoolExecutor(a.jobs) as ex:
         rows = list(ex.map(one, jobs, chunksize=4))
     with open(a.out, "w", newline="") as f:
@@ -62,14 +63,14 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} runs -> {a.out}\n")
-    print(f"{'speed':>5} {'k':>4} {'pass':>7} {'miss':>7} {'collide':>8} {'not flown':>10} {'runs crashed':>13}"
+    print(f"{'alpha':>5} {'speed':>5} {'k':>4} {'pass':>7} {'miss':>7} {'collide':>8} {'not flown':>10} {'runs crashed':>13}"
           f" {'mean finish':>12}")
-    keys = sorted({(r["speed"], r["k"]) for r in rows})
-    for v, k in keys:
-        sel = [r for r in rows if r["speed"] == v and r["k"] == k]
+    keys = sorted({(r["alpha"], r["speed"], r["k"]) for r in rows})
+    for al, v, k in keys:
+        sel = [r for r in rows if r["alpha"] == al and r["speed"] == v and r["k"] == k]
         G = sum(r["gates"] for r in sel)
         fin = [r["finish"] for r in sel if r["finish"] != ""]
-        print(f"{v:5g} {k:4g} {sum(r['passes'] for r in sel) / G:7.1%} {sum(r['misses'] for r in sel) / G:7.1%}"
+        print(f"{al:5g} {v:5g} {k:4g} {sum(r['passes'] for r in sel) / G:7.1%} {sum(r['misses'] for r in sel) / G:7.1%}"
               f" {sum(r['collisions'] for r in sel) / G:8.2%} {sum(r['not_flown'] for r in sel) / G:10.1%}"
               f" {sum(r['collisions'] > 0 for r in sel) / len(sel):13.1%}"
               f" {(sum(fin) / len(fin)) if fin else float('nan'):11.1f}s")

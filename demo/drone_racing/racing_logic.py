@@ -2,8 +2,9 @@
 
 Approach -> Commit when the gate is detected and the k-sigma crossing region fits inside the opening: the estimated
 crossing offset plus k times the combined standard deviation, plus the drone's radius, stays within the half-opening
-on both axes. Approach -> Skip when the estimated distance to the gate falls below the last point at which the
-drone can still swerve past the frame (d_dead). Commit and Skip are final for that gate.
+on both axes. Approach -> Skip at the last moment a swerve past the frame is still safe: when a rollout of the skip
+manoeuvre clears the frame by less than 0.3 m beyond k standard deviations (skip_margin). Commit and Skip are final
+for that gate.
 
 A crossing of the gate plane is scored from the true geometry: through the opening (pass), into the frame
 (collision, after which the drone is down), or beside it (miss). Then the next gate starts in Approach.
@@ -48,7 +49,7 @@ class State:
     off_lat: float
     off_vert: float
     sig: float
-    d_dead: float
+    skip_margin: float
     d_true: float
     lat_true: float
     vert_true: float
@@ -58,7 +59,7 @@ class State:
     mode: RaceMode
 
     def __init__(self, x, y, z, vx, vy, vz, i0, i1, i2, i3, i4, i5, i6, gate, k, u_lat, u_vert, ex, ey, ez,
-                 best_sigma, armed, detected, d_est, off_lat, off_vert, sig, d_dead, d_true, lat_true, vert_true,
+                 best_sigma, armed, detected, d_est, off_lat, off_vert, sig, skip_margin, d_true, lat_true, vert_true,
                  passes, misses, collisions, mode: RaceMode):
         pass
 
@@ -70,7 +71,7 @@ def decisionLogic(ego: State, others: List[State]):
         if ego.detected > 0.5 and ego.off_lat + ego.k * ego.sig < 0.582 and ego.off_lat - ego.k * ego.sig > -0.582 \
                 and ego.off_vert + ego.k * ego.sig < 0.582 and ego.off_vert - ego.k * ego.sig > -0.582:
             output.mode = RaceMode.Commit
-        elif ego.d_est < ego.d_dead:
+        elif ego.skip_margin < 0.3:
             output.mode = RaceMode.Skip
     if ego.mode != RaceMode.Crashed and ego.armed > 0.5 and ego.d_true < 0:
         output.gate = ego.gate + 1

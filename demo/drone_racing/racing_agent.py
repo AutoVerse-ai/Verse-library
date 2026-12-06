@@ -17,11 +17,9 @@ from tracks import Track
 
 FIELDS = ["x", "y", "z", "vx", "vy", "vz", "i0", "i1", "i2", "i3", "i4", "i5", "i6",
           "gate", "k", "u_lat", "u_vert", "ex", "ey", "ez", "best_sigma", "armed",
-          "detected", "d_est", "off_lat", "off_vert", "sig", "d_dead", "d_true", "lat_true", "vert_true",
+          "detected", "d_est", "off_lat", "off_vert", "sig", "skip_margin", "d_true", "lat_true", "vert_true",
           "passes", "misses", "collisions"]
 IX = {f: i for i, f in enumerate(FIELDS)}
-A_LAT = 10.0  # m/s^2, lateral acceleration assumed for a skip manoeuvre
-ESCAPE_MARGIN = 0.3  # m beyond the frame for a skip
 
 
 def initial_state(track: Track, k: float, u=(0.0, 0.0), e_own=(0.0, 0.0, 0.0), model: str = "full",
@@ -57,7 +55,7 @@ class RacingDrone(BaseAgent):
         g = int(round(s[IX["gate"]]))
         if g >= len(self.gates) or mode == "Crashed":
             s[IX["detected"]] = 0.0
-            s[IX["d_est"]] = s[IX["d_true"]] = s[IX["d_dead"]] = 99.0
+            s[IX["d_est"]] = s[IX["d_true"]] = s[IX["skip_margin"]] = 99.0
             return None
         gate = self.gates[g]
         p, v = s[0:3], s[3:6]
@@ -69,19 +67,25 @@ class RacingDrone(BaseAgent):
             s[IX["armed"]] = 1.0
         rel = pc.pos_est - pc.center_est
         d_est = -(rel @ gate.normal)
-        vn = v @ gate.normal
-        off = (9.0, 9.0)
-        if mode == "Approach" and pc.detected:  # predicted crossing if the drone commits now
+        sig = float(np.hypot(pc.sigma, self.perc.sigma_own))
+        ksig = s[IX["k"]] * sig
+        off, skip_margin = (9.0, 9.0), 99.0
+        if mode == "Approach":
             acc = self._acceleration(s)
-            pred = predict_crossing(gate, pc.center_est, pc.pos_est, v, acc, self.speed, self.quad.radius)
-            off = pred if pred is not None else off
+            if pc.detected:  # predicted crossing if the drone commits now
+                pred = predict_crossing(gate, pc.center_est, pc.pos_est, v, acc, self.speed, self.quad.radius)
+                off = pred if pred is not None else off
+            # predicted clearance past the frame if the drone skips now, beyond k standard deviations
+            pred = predict_crossing(gate, pc.center_est, pc.pos_est, v, acc, self.speed, self.quad.radius,
+                                    skip=True, extra=ksig)
+            if pred is not None:
+                skip_margin = abs(pred[0]) - gate.outer_half - self.quad.radius - ksig
         s[IX["best_sigma"]] = pc.sigma
         s[IX["detected"]] = float(pc.detected)
         s[IX["d_est"]] = d_est
         s[IX["off_lat"]], s[IX["off_vert"]] = off
-        s[IX["sig"]] = float(np.hypot(pc.sigma, self.perc.sigma_own))
-        escape = gate.outer_half + self.quad.radius + ESCAPE_MARGIN
-        s[IX["d_dead"]] = max(vn, 0.5) * np.sqrt(2 * escape / A_LAT) + 0.5
+        s[IX["sig"]] = sig
+        s[IX["skip_margin"]] = skip_margin
         s[IX["d_true"]], s[IX["lat_true"]], s[IX["vert_true"]] = -a_true, lat_true, vert_true
         return gate, pc
 
@@ -100,7 +104,7 @@ class RacingDrone(BaseAgent):
         if mode == "Approach":
             k, sig, H = s[IX["k"]], s[IX["sig"]], 0.762 - 0.18
             fits = abs(s[IX["off_lat"]]) + k * sig < H and abs(s[IX["off_vert"]]) + k * sig < H
-            return (s[IX["detected"]] > 0.5 and fits) or s[IX["d_est"]] < s[IX["d_dead"]]
+            return (s[IX["detected"]] > 0.5 and fits) or s[IX["skip_margin"]] < 0.3
         return False
 
     def TC_simulate(self, mode, init, time_bound, time_step, lane_map=None):
@@ -124,7 +128,8 @@ class RacingDrone(BaseAgent):
                 continue
             gate, pc = sensed
             cmd = funnel_command(gate, pc.center_est, pc.pos_est, s[3:6], self.speed, skip=(mode == "Skip"),
-                                 armed=s[IX["armed"]] > 0.5, radius=self.quad.radius)
+                                 armed=s[IX["armed"]] > 0.5, radius=self.quad.radius,
+                                 extra=s[IX["k"]] * s[IX["sig"]])
             cmd.position = s[0:3].copy()  # pure pursuit: no position error in the true frame
             h = time_step / sub
             x7, p, v = s[6:13], s[0:3], s[3:6]
