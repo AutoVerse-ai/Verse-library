@@ -30,6 +30,7 @@ if __name__ == "__main__":
     car.set_initial(StarSet.from_polytope(initial_set_polytope), (CraftMode.Approaching,))
 
     scenario.config.reachability_method = ReachabilityMethod.STAR_SETS
+    scenario.config.pca = False  # star sets from DryVR rectangles; the PCA fit does not finish in reasonable time here
     scenario.add_agent(car)
 
     scenario.set_sensor(BaseStarSensor())

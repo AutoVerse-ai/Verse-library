@@ -12,7 +12,9 @@ class AgentMode(Enum):
 
 
 if __name__ == "__main__":
-    input_code_name = "./demo/dryvr_demo/sleeve_controller2.py"
+    import os
+    script_dir = os.path.realpath(os.path.dirname(__file__))
+    input_code_name = os.path.join(script_dir, "sleeve_controller.py")
     config = ScenarioConfig(init_seg_length=1)
     scenario = Scenario(config=config)
 
@@ -27,8 +29,8 @@ if __name__ == "__main__":
             tuple([AgentMode.Free]),
         ],
     )
-    traces = scenario.verify(0.2, 0.00001)
-    traces.dump("./demo/gearbox/output.json")
+    traces = scenario.verify(0.2, 0.0001)
+    # traces.dump(os.path.join(script_dir, "output.json"))
     fig = go.Figure()
     fig = reachtube_tree(traces, None, fig, 1, 2, [1, 2, 3, 4, 5], "lines", "trace", sample_rate=1)
     fig.show()
