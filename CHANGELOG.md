@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-06)
 
 Verse 2.0 adds sensor programs and the spacecraft scenarios of the sensor-program paper, moves to current Python
 and numpy, and is installable from PyPI as `verse-lib`.
