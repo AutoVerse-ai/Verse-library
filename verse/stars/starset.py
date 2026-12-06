@@ -695,13 +695,28 @@ def new_pred(old_star: StarSet) -> StarSet:
 ### from a set of points at a given time, generate a starset -- could possible reformat or remake this function to be more general
 ### expects an input with shape N (num points) x n (state dimenion) NOT N x n+1 (state dimension + time)
 ### this may get an exception if mu can't be generated, either figure out what to do about that or modify post_cont_pca s.t. it doesn't throw an error
+def pca_components(points: np.ndarray):
+    """Principal axes (rows) and their variances for an N x n point cloud.
+
+    Same result as sklearn.decomposition.PCA(n_components=n).fit(points): components_ and explained_variance_,
+    including sklearn's sign convention (the largest-magnitude entry of each axis is positive).
+    With fewer points than dimensions (N < n), the axes are completed to an orthonormal basis of R^n and the
+    added axes get variance 0.
+    """
+    n_points, n = points.shape
+    centered = points - np.mean(points, axis=0)
+    _, s, vt = np.linalg.svd(centered, full_matrices=n_points < n)
+    signs = np.sign(vt[np.arange(vt.shape[0]), np.argmax(np.abs(vt), axis=1)])
+    signs[signs == 0] = 1.0
+    vt = vt * signs[:, None]
+    variance = np.zeros(n)
+    variance[: len(s)] = s**2 / max(n_points - 1, 1)
+    return vt, variance
+
 def gen_starset(points: np.ndarray, old_star: StarSet) -> StarSet:
-    new_center = np.mean(points, axis=0) # probably won't be used, delete if unused in final product
-    pca: PCA = PCA(n_components=points.shape[1])
-    pca.fit(points)
-    scale = np.sqrt(pca.explained_variance_)
-    derived_basis = (pca.components_.T @ np.diag(scale)).T # scaling each component by sqrt of dimension
-    
+    components, variance = pca_components(points)
+    derived_basis = (components.T @ np.diag(np.sqrt(variance))).T # scaling each component by sqrt of dimension
+
     return post_cont_pca(old_star, derived_basis, points)
 
 ### doing post_computations using simulation then constructing star sets around each set of points afterwards -- not iterative
