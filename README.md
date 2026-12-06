@@ -15,31 +15,31 @@ decisions. Safety requirements written as `assert` statements in the decision lo
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/source/figs/gallery/spacecraft_reach_avoid.png"/></td>
-    <td width="50%"><img src="docs/source/figs/gallery/spacecraft_switch_track.png"/></td>
+    <td width="50%"><img src="docs/source/figs/gallery/spacecraft_reach_avoid.gif"/></td>
+    <td width="50%"><img src="docs/source/figs/gallery/spacecraft_switch_track.gif"/></td>
   </tr>
   <tr>
-    <td>Spacecraft reach-avoid: every position the deputy can reach while it approaches the chief and steers around a
-    second spacecraft, stacked over 50 minutes (time runs upward).</td>
+    <td>Spacecraft reach-avoid over 50 minutes, in the chief's orbital frame. The deputy's reachable set (solid) steers
+    around a second spacecraft (gray square); the light trail is where the deputy could be at earlier times.</td>
     <td>Two deputies switching tracks. Each estimates its position from angles-only, ground-station and proximity
     sensors; Verse bounds what those sensors report over the whole reachable set.</td>
   </tr>
   <tr>
-    <td><img src="docs/source/figs/gallery/drone_figure8.png"/></td>
+    <td><img src="docs/source/figs/gallery/drone_figure8.gif"/></td>
     <td><img src="docs/source/figs/gallery/curved_highway.png"/></td>
   </tr>
   <tr>
-    <td>Two quadrotors on three stacked figure-8 tracks. The first may climb or descend to pass the second; both
-    branches are verified.</td>
-    <td>A curved three-lane road imported from OpenDRIVE. The controlled car's reachable set splits where it may
-    overtake.</td>
+    <td>Two quadrotors on stacked figure-8 tracks. The first may climb or descend to pass the second; both branches
+    are verified.</td>
+    <td>A curved three-lane road imported from OpenDRIVE, with time on the vertical axis. The controlled car's
+    reachable set splits where it may overtake.</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/source/figs/gallery/highway.png" width="60%"/></td>
+    <td colspan="2" align="center"><img src="docs/source/figs/gallery/highway.gif" width="95%"/></td>
   </tr>
   <tr>
-    <td colspan="2">Highway with two controlled cars among five others; each lane change is a branch of the reachable
-    set.</td>
+    <td colspan="2">Two controlled cars (red, blue) among five NPC cars (gray) on a five-lane highway. Each lane change
+    splits a controlled car's reachable set into branches, and Verse verifies every branch.</td>
   </tr>
 </table>
 

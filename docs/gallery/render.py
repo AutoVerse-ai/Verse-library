@@ -1,4 +1,5 @@
-"""Render saved verification trees: 3-D (x, y, time) reach tubes with Plotly, and top-down animations as GIFs."""
+"""Render saved verification trees: 3-D (x, y, time) reach tubes with Plotly, and animations as GIFs (top-down for
+planar agents, 3-D for quadrotors)."""
 import pickle
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -127,34 +128,74 @@ def figure_xyt(tree: AnalysisTree, lane_map=None, title: str = "", labels: Optio
     return fig
 
 
+def _tint(color: str, amount: float = 0.75):
+    """``color`` mixed with white (amount > 0) or black (amount < 0). The light shades are opaque, so overlapping
+    trail boxes do not darken each other."""
+    from matplotlib.colors import to_rgb
+
+    if amount < 0:
+        return tuple(c * (1 + amount) for c in to_rgb(color))
+    return tuple(1 - (1 - c) * (1 - amount) for c in to_rgb(color))
+
+
+def _rgb(fig) -> np.ndarray:
+    fig.canvas.draw()
+    return np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
+
+
+def _save_gif(images: List[np.ndarray], out: str, fps: int) -> None:
+    import imageio.v2 as imageio
+
+    images = images + [images[-1]] * (2 * fps)  # hold the last frame for two seconds
+    imageio.mimsave(out, images, duration=1 / fps, loop=0)
+
+
 def gif_topdown(tree: AnalysisTree, out: str, lane_map=None, title: str = "", labels: Optional[Dict[str, str]] = None,
                 agents: Optional[Sequence[str]] = None, x_dim: int = 1, y_dim: int = 2, frames: int = 80,
                 fps: int = 12, xlim=None, ylim=None, x_title: str = "x (m)", y_title: str = "y (m)",
-                footprint: Tuple[float, float] = (4.0, 1.8)) -> None:
-    """Animated top-down view. Each frame shows the region each car can occupy at that time (its reachable
-    positions enlarged by the car's footprint, solid) over the positions reachable earlier (faint)."""
-    import imageio.v2 as imageio
+                footprint: Optional[Tuple[float, float]] = (4.0, 1.8), colors: Optional[Dict[str, str]] = None,
+                figsize=(11, 4.2), equal: bool = False, time_scale: float = 1.0, time_unit: str = "s",
+                markers: Sequence[dict] = (), circles: Sequence[dict] = (), legend_loc: str = "upper left") -> None:
+    """Animated top-down view. Each frame shows the region each agent can occupy at that time, solid, over the
+    positions reachable earlier, faint. ``footprint`` (length, width) enlarges the current set by a car's size.
+    ``markers`` are fixed points (x, y, label, color, marker) and ``circles`` fixed disks (x, y, r, label, color)."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.collections import PatchCollection
-    from matplotlib.patches import Rectangle
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Circle, Patch, Rectangle
 
     agents = list(agents or agent_ids(tree))
     boxes = {a: np.array(agent_boxes(tree, a, x_dim, y_dim)) for a in agents}
     boxes = {a: b for a, b in boxes.items() if len(b)}
+    colors = colors or {a: PALETTE[k % len(PALETTE)] for k, a in enumerate(boxes)}
+    labels = labels or {}
     t_end = max(b[:, 5].max() for b in boxes.values())
     allb = np.vstack(list(boxes.values()))
-    xlim = xlim or (allb[:, 0].min() - 2, allb[:, 1].max() + 2)
-    ylim = ylim or (allb[:, 2].min() - 1, allb[:, 3].max() + 1)
+    pad = 0.04 * max(np.ptp(allb[:, :2]), np.ptp(allb[:, 2:4]))
+    xlim = xlim or (allb[:, 0].min() - pad, allb[:, 1].max() + pad)
+    ylim = ylim or (allb[:, 2].min() - pad, allb[:, 3].max() + pad)
     lanes = lane_polylines(lane_map)
     if lanes:
         lane_y = np.concatenate([p[:, 1] for p in lanes])
         ylim = (min(ylim[0], lane_y.min() - 0.8), max(ylim[1], lane_y.max() + 0.8))
+    hx, hy = (footprint[0] / 2, footprint[1] / 2) if footprint else (0.0, 0.0)
+    legend = []
+    order = list(dict.fromkeys(labels.values()))
+    for a in sorted(boxes, key=lambda a: order.index(labels[a]) if a in labels else len(order)):
+        name = labels.get(a, a)  # one legend entry per label, so agents sharing a label (NPC cars) share one
+        if name not in [h.get_label() for h in legend]:
+            legend.append(Patch(facecolor=colors[a], edgecolor=colors[a], alpha=0.8, label=name))
+    for m in markers:
+        legend.append(Line2D([], [], ls="", marker=m.get("marker", "o"), color=m.get("color", "k"), ms=9,
+                             label=m["label"]))
+    for c in circles:
+        legend.append(Patch(facecolor="none", edgecolor=c.get("color", "k"), ls="--", label=c["label"]))
     images = []
     for t in np.linspace(0, t_end, frames):
-        fig, ax = plt.subplots(figsize=(11, 4.2), dpi=90)
+        fig, ax = plt.subplots(figsize=figsize, dpi=90)
         if lanes:  # road surface, solid outer edges, dashed lane markings
             ax.axhspan(lane_y.min(), lane_y.max(), color="#efefef", zorder=0)
             edges = (lane_y.min(), lane_y.max())
@@ -162,32 +203,123 @@ def gif_topdown(tree: AnalysisTree, out: str, lane_map=None, title: str = "", la
                 outer = np.isclose(pts[:, 1].mean(), edges, atol=0.05).any()
                 ax.plot(pts[:, 0], pts[:, 1], color="#666" if outer else "#999", lw=2 if outer else 1.2,
                         ls="-" if outer else (0, (6, 6)), zorder=1)
-        for k, (a, b) in enumerate(boxes.items()):
-            color = PALETTE[k % len(PALETTE)]
+        for c in circles:
+            ax.add_patch(Circle((c["x"], c["y"]), c["r"], fill=False, ls="--", lw=1.2, color=c.get("color", "k"),
+                                zorder=2))
+        for m in markers:
+            ax.plot(m["x"], m["y"], ls="", marker=m.get("marker", "o"), color=m.get("color", "k"), ms=9, zorder=5)
+        for a, b in boxes.items():
             past = b[b[:, 5] <= t]
             now = b[(b[:, 4] <= t) & (b[:, 5] >= t)]
-            hx, hy = footprint[0] / 2, footprint[1] / 2
-            for sel, alpha, z, pad in ((past, 0.10, 2, (0, 0)), (now, 0.75, 3, (hx, hy))):
+            for sel, face, edge, z, (px, py) in ((past, _tint(colors[a]), _tint(colors[a]), 2, (0, 0)),
+                                                 (now, colors[a], _tint(colors[a], -0.45), 4, (hx, hy))):
                 if len(sel):
-                    rects = [Rectangle((x0 - pad[0], y0 - pad[1]), x1 - x0 + 2 * pad[0], y1 - y0 + 2 * pad[1])
+                    rects = [Rectangle((x0 - px, y0 - py), x1 - x0 + 2 * px, y1 - y0 + 2 * py)
                              for x0, x1, y0, y1, _, _ in sel]
-                    ax.add_collection(PatchCollection(rects, facecolor=color, edgecolor=color, alpha=alpha,
-                                                      lw=0.6, zorder=z))
-            ax.plot([], [], color=color, lw=8, label=(labels or {}).get(a, a))
+                    ax.add_collection(PatchCollection(rects, facecolor=face, edgecolor=edge, lw=0.8, zorder=z))
         ax.set_xlim(*xlim)
         ax.set_ylim(*ylim)
+        if equal:
+            ax.set_aspect("equal")
         ax.set_xlabel(x_title)
         ax.set_ylabel(y_title)
-        ax.set_title(f"{title}    t = {t:5.1f} s", fontsize=13)
-        ax.legend(loc="upper left", fontsize=9, frameon=True, ncol=len(boxes))
+        ax.set_title(f"{title}\nt = {t * time_scale:5.1f} {time_unit}" if equal else
+                     f"{title}    t = {t * time_scale:5.1f} {time_unit}", fontsize=13)
+        ax.legend(handles=legend, loc=legend_loc, fontsize=9, frameon=True, ncol=1 if equal else len(legend))
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         fig.tight_layout()
-        fig.canvas.draw()
-        images.append(np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy())
+        images.append(_rgb(fig))
         plt.close(fig)
-    images += [images[-1]] * fps  # hold the last frame for a second
-    imageio.mimsave(out, images, duration=1 / fps, loop=0)
+    _save_gif(images, out, fps)
+
+
+def _cuboid_faces(x0, x1, y0, y1, z0, z1):
+    v = np.array([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+                  [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]])
+    return [v[[0, 1, 2, 3]], v[[4, 5, 6, 7]], v[[0, 1, 5, 4]], v[[2, 3, 7, 6]], v[[1, 2, 6, 5]], v[[0, 3, 7, 4]]]
+
+
+def gif_xyz(tree: AnalysisTree, out: str, lane_map=None, title: str = "", labels: Optional[Dict[str, str]] = None,
+            agents: Optional[Sequence[str]] = None, dims=(1, 2, 3), frames: int = 90, fps: int = 12,
+            x_title: str = "x (m)", y_title: str = "y (m)", z_title: str = "z (m)", margin: float = 2.5,
+            azim=(-70, -20), elev: float = 26) -> None:
+    """Animated 3-D view for 3-D agents over their track map: each agent's reachable boxes at the current time,
+    solid, with the box centres reached earlier as a faint trail. The view covers the reachable boxes plus ``margin``,
+    and tracks are clipped to it. The camera turns from azim[0] to azim[1]."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    agents = list(agents or agent_ids(tree))
+    xd, yd, zd = dims
+    boxes = {}
+    for a in agents:
+        rows = []
+        for node in tree.nodes:
+            trace = node.trace.get(a)
+            if trace is not None:
+                rows += [(trace[i][xd], trace[i + 1][xd], trace[i][yd], trace[i + 1][yd], trace[i][zd],
+                          trace[i + 1][zd], trace[i][0], trace[i + 1][0]) for i in range(0, len(trace) - 1, 2)]
+        if rows:
+            boxes[a] = np.array(rows)
+    tracks = []
+    if lane_map is not None:
+        for lane in lane_map.lane_dict.values():
+            for seg in lane.segment_list:
+                _, cx, cy, cz = seg.get_lane_center(120)
+                tracks.append((np.asarray(cx), np.asarray(cy), np.asarray(cz)))
+    allb = np.vstack(list(boxes.values()))
+    t_end = allb[:, 7].max()
+    lims = [(allb[:, 2 * k].min() - margin, allb[:, 2 * k + 1].max() + margin) for k in range(3)]
+    clipped = []
+    for c in tracks:
+        c = [np.array(v, float) for v in c]
+        outside = np.zeros(len(c[0]), bool)
+        for k in range(3):
+            outside |= (c[k] < lims[k][0]) | (c[k] > lims[k][1])
+        for v in c:
+            v[outside] = np.nan
+        clipped.append(c)
+    tracks = clipped
+    legend = [Patch(facecolor=PALETTE[k % len(PALETTE)], alpha=0.8, label=(labels or {}).get(a, a))
+              for k, a in enumerate(boxes)]
+    images = []
+    for f, t in enumerate(np.linspace(0, t_end, frames)):
+        fig = plt.figure(figsize=(8, 6.2), dpi=80)
+        ax = fig.add_subplot(projection="3d", computed_zorder=False)
+        for cx, cy, cz in tracks:
+            ax.plot(cx, cy, cz, color="#777", lw=1.4)
+        for k, (a, b) in enumerate(boxes.items()):
+            color = PALETTE[k % len(PALETTE)]
+            past = b[b[:, 7] <= t]
+            if len(past):
+                ax.plot((past[:, 0] + past[:, 1]) / 2, (past[:, 2] + past[:, 3]) / 2, (past[:, 4] + past[:, 5]) / 2,
+                        ls="", marker=".", ms=2, color=_tint(color, 0.55))
+            now = b[(b[:, 6] <= t) & (b[:, 7] >= t)]
+            faces = [face for r in now for face in _cuboid_faces(*r[:6])]
+            if faces:
+                ax.add_collection3d(Poly3DCollection(faces, facecolor=color, edgecolor=_tint(color, -0.45), alpha=0.7,
+                                                     lw=0.4))
+        ax.set_xlim(*lims[0])
+        ax.set_ylim(*lims[1])
+        ax.set_zlim(*lims[2])
+        ax.set_box_aspect([hi - lo for lo, hi in lims])
+        ax.view_init(elev=elev, azim=azim[0] + (azim[1] - azim[0]) * f / max(1, frames - 1))
+        ax.set_xlabel(x_title)
+        ax.set_ylabel(y_title)
+        ax.set_zlabel(z_title)
+        for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+            axis.set_pane_color((1, 1, 1, 0))
+        ax.set_title(f"{title}\nt = {t:4.1f} s", fontsize=13)
+        ax.legend(handles=legend, loc="upper left", fontsize=10)
+        fig.subplots_adjust(left=0, right=1, bottom=0, top=0.92)
+        images.append(_rgb(fig))
+        plt.close(fig)
+    _save_gif(images, out, fps)
 
 
 def figure_xyz(tree: AnalysisTree, lane_map=None, title: str = "", labels: Optional[Dict[str, str]] = None,
