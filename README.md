@@ -35,13 +35,11 @@ decisions. Safety requirements written as `assert` statements in the decision lo
     overtake.</td>
   </tr>
   <tr>
-    <td><img src="docs/source/figs/gallery/highway.png"/></td>
-    <td><img src="docs/source/figs/gallery/rendezvous_sensor.png"/></td>
+    <td colspan="2" align="center"><img src="docs/source/figs/gallery/highway.png" width="60%"/></td>
   </tr>
   <tr>
-    <td>Highway with two controlled cars among five others; each lane change is a branch of the reachable set.</td>
-    <td>Two ground robots meet using a field-of-view sensor program; the boxes are the positions reachable at each
-    time.</td>
+    <td colspan="2">Highway with two controlled cars among five others; each lane change is a branch of the reachable
+    set.</td>
   </tr>
 </table>
 

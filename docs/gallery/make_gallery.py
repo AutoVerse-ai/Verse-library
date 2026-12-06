@@ -30,10 +30,6 @@ GALLERY = {
         title="Two deputies switching tracks, with angles-only and proximity sensor programs",
         labels={"deputy": "deputy 1", "deputy_ahead": "deputy 2"}, x_title="x (km)", y_title="y (km)",
         t_title="time (s)", stride=4),
-    "rendezvous_sensor": dict(
-        kind="3d", script="demo/aprod/vis_dubins_rdvz/1c1n_ver_parser.py", args=[],
-        title="Ground-robot rendezvous with a field-of-view sensor program",
-        x_title="x (m)", y_title="y (m)", t_title="time (s)", time_aspect=0.8),
     "highway": dict(
         kind="3d", script="demo/highway/m2_2c5n/m2_2c5n.py", args=["v"],
         title="Highway: two controlled cars among five NPC cars, branching on lane changes",
