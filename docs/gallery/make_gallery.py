@@ -18,36 +18,47 @@ OUT = os.path.join(REPO, "docs", "source", "figs", "gallery")
 sys.path.insert(0, HERE)
 
 # kind "3d": reach tubes in (x, y, time) from the saved verification tree; "xyz": reach tubes in (x, y, z) for 3-D
-# agents; "gif": top-down animation; "native": the demo's own figure.
+# agents; "gif": top-down animation; "gif3d": 3-D animation; "native": the demo's own figure. "opts" go to the
+# renderer in render.py; "map": False leaves the scenario's map out of the figure.
+CHIEF = dict(x=0, y=0, label="chief", color="black", marker="*")
+NPC = "#9a9a9a"
+from render import PALETTE  # noqa: E402
 GALLERY = {
     "spacecraft_reach_avoid": dict(
-        kind="3d", script="demo/spacecraft/reach_avoid/verify_reach_avoid.py", args=["--no-plot"],
-        title="Spacecraft reach-avoid: the deputy's reachable positions over 50 minutes",
-        labels={"deputy": "deputy", "obs": "obstacle spacecraft"}, x_title="x (km)", y_title="y (km)",
-        t_title="time (s)", stride=4),
+        kind="gif", script="demo/spacecraft/reach_avoid/verify_reach_avoid.py", args=["--no-plot"], map=False,
+        title="Spacecraft reach-avoid",
+        opts=dict(agents=["deputy"], labels={"deputy": "deputy (reachable set)"}, footprint=None, equal=True,
+                  figsize=(5.0, 8.6), x_title="x (km)", y_title="y (km)", time_scale=1 / 60, time_unit="min",
+                  frames=100, legend_loc="upper right", ring=True,
+                  markers=[CHIEF, dict(x=0, y=-75, label="obstacle spacecraft", color="#555", marker="s")],
+                  circles=[dict(x=0, y=-75, r=5, label="5 km avoidance radius", color="#555")])),
     "spacecraft_switch_track": dict(
-        kind="3d", script="demo/spacecraft/switch_track/verify_two_deputies.py", args=["--no-plot"],
-        title="Two deputies switching tracks, with angles-only and proximity sensor programs",
-        labels={"deputy": "deputy 1", "deputy_ahead": "deputy 2"}, x_title="x (km)", y_title="y (km)",
-        t_title="time (s)", stride=4),
+        kind="gif", script="demo/spacecraft/switch_track/verify_two_deputies.py", args=["--no-plot"], map=False,
+        title="Two deputies switching tracks",
+        opts=dict(labels={"deputy": "deputy 1", "deputy_ahead": "deputy 2"}, footprint=None, equal=True,
+                  figsize=(5.0, 8.6), x_title="x (km)", y_title="y (km)", time_scale=1 / 60, time_unit="min",
+                  frames=100, legend_loc="upper right", ring=True, markers=[CHIEF])),
     "highway": dict(
-        kind="3d", script="demo/highway/m2_2c5n/m2_2c5n.py", args=["v"],
-        title="Highway: two controlled cars among five NPC cars, branching on lane changes",
-        x_title="x (m)", y_title="y (m)", t_title="time (s)", time_aspect=0.7, stride=2),
+        kind="gif", script="demo/highway/m2_2c5n/m2_2c5n.py", args=["v"],
+        title="Two controlled cars among five NPC cars",
+        opts=dict(heading_dim=3, labels={"car1": "controlled car 1", "car3": "controlled car 2",
+                          **{f"car{k}": "NPC cars" for k in (2, 4, 5, 6, 7)}},
+                  colors={"car1": PALETTE[0], "car3": PALETTE[1], **{f"car{k}": NPC for k in (2, 4, 5, 6, 7)}},
+                  frames=100, figsize=(11, 4.6))),
     "highway_animation": dict(
         kind="gif", script="demo/highway/m1_1c2n/m1_1c2n.py", args=["v"],
         title="Highway, one controlled car and two NPC cars: reachable sets",
-        labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"}),
+        opts=dict(heading_dim=3, labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"})),
     "curved_highway": dict(
-        kind="3d", script="demo/highway/m4_1c2n/m4_1c2n.py", args=["v"],
-        title="Curved three-lane road from an OpenDRIVE file: one controlled car, two NPC cars",
-        labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"},
-        x_title="x (m)", y_title="y (m)", t_title="time (s)", time_aspect=0.8, stride=2),
+        kind="gif", script="demo/highway/m4_1c2n/m4_1c2n.py", args=["v"],
+        title="Curved road from an OpenDRIVE file",
+        opts=dict(labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"},
+                  heading_dim=3, equal=True,
+                  figsize=(11, 6.2), frames=100, legend_cols=3)),
     "drone_figure8": dict(
-        kind="xyz", script="demo/quadrotor/m6_2q/m6_2q.py", args=["v"],
-        title="Two quadrotors on three stacked figure-8 tracks: reach tubes in 3-D",
-        labels={"test1": "quadrotor 1", "test2": "quadrotor 2"}, x_title="x (m)", y_title="y (m)", z_title="z (m)",
-        stride=3),
+        kind="gif3d", script="demo/quadrotor/m6_2q/m6_2q.py", args=["v"],
+        title="Two quadrotors on stacked figure-8 tracks",
+        opts=dict(labels={"test1": "quadrotor 1", "test2": "quadrotor 2"})),
 }
 
 
@@ -102,10 +113,13 @@ def main(names, render_only=False):
                 fig = render.figure_xyt(tree, lane_map, title=spec["title"], **opts)
                 out = f"{name}.png"
                 fig.write_image(os.path.join(OUT, out), scale=2)
+            elif spec["kind"] == "gif3d":
+                out = f"{name}.gif"
+                render.gif_xyz(tree, os.path.join(OUT, out), lane_map, title=spec["title"], **spec.get("opts", {}))
             else:
                 out = f"{name}.gif"
-                render.gif_topdown(tree, os.path.join(OUT, out), lane_map, title=spec["title"],
-                                   labels=spec.get("labels"))
+                render.gif_topdown(tree, os.path.join(OUT, out), lane_map if spec.get("map", True) else None,
+                                   title=spec["title"], **spec.get("opts", {}))
         print(f"{name}: {time.time() - start:.0f} s -> docs/source/figs/gallery/{out}")
 
 
