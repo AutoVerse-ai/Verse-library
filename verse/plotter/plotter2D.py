@@ -61,7 +61,7 @@ duration = 1
 def simulation_tree(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -83,6 +83,8 @@ def simulation_tree(
         Returns:
             fig (plotly.graph_objects): Figure which includes the plots.
     '''
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     root = sample_trace(root, sample_rate)
@@ -173,7 +175,7 @@ def simulation_tree(
 def simulation_anime(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -187,6 +189,8 @@ def simulation_anime(
     full_trace=False,
 ):
     """Normal: It gives the animation of the simulation without trail but is faster."""
+    if fig is None:
+        fig = go.Figure()
     """Trail: It gives the animation of the simulation with trail."""
     if isinstance(root, AnalysisTree):
         root = root.root
@@ -481,7 +485,7 @@ def simulation_anime(
 def reachtube_tree(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -493,6 +497,8 @@ def reachtube_tree(
     plot_color=None,
 ):
     """It statically shows all the traces of the verfication."""
+    if fig is None:
+        fig = go.Figure()
     if plot_color is None:
         plot_color = colors
     if isinstance(root, AnalysisTree):
@@ -589,7 +595,7 @@ def reachtube_tree(
 def reachtube_anime(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -602,6 +608,8 @@ def reachtube_anime(
     combine_rect=None,
 ):
     """It gives the animation of the verfication."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     if time_step != None:
@@ -765,7 +773,7 @@ def reachtube_anime(
 def reachtube_tree_video(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -843,6 +851,8 @@ def reachtube_tree_video(
     go.Figure
         Figure with cumulative animation frames.
     """
+    if fig is None:
+        fig = go.Figure()
     # NOTE: Normalize root, time rounding, and sample the tree 
     if plot_color is None:
         plot_color = colors
@@ -1785,7 +1795,7 @@ def _export_reachtube_video_direct(
 def reachtube_tree_single(
     root: Union[AnalysisTree, AnalysisTreeNode],
     agent_id,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     color=None,
@@ -1794,6 +1804,8 @@ def reachtube_tree_single(
     plot_color=None,
 ):
     """It statically shows the verfication traces of one given agent."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     if plot_color is None:
@@ -2022,7 +2034,7 @@ def reachtube_tree_single(
 def simulation_tree_single(
     root: Union[AnalysisTree, AnalysisTreeNode],
     agent_id,
-    fig: go.Figure() = go.Figure(),
+    fig: go.Figure = None,
     x_dim: int = 1,
     y_dim: int = 2,
     color=None,
@@ -2030,6 +2042,8 @@ def simulation_tree_single(
     plot_color = None
 ):
     """It statically shows the simulation traces of one given agent."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     global color_cnt
@@ -2091,9 +2105,11 @@ def simulation_tree_single(
 
 
 def draw_map(
-    map: LaneMap, color="rgba(0,0,0,0.5)", fig: go.Figure() = go.Figure(), fill_type="lines"
+    map: LaneMap, color="rgba(0,0,0,0.5)", fig: go.Figure = None, fill_type="lines"
 ):
     """It draws the the map"""
+    if fig is None:
+        fig = go.Figure()
     x_min, x_max = float("inf"), -float("inf")
     y_min, y_max = float("inf"), -float("inf")
     if map is None:
@@ -2405,8 +2421,10 @@ def num_digits(val: float):
 # fig.update_traces(line={'width':5})
 
 
-def update_style(fig: go.Figure() = go.Figure()):
+def update_style(fig: go.Figure = None):
     # fig.update_traces(line={'width': 3})
+    if fig is None:
+        fig = go.Figure()
     fig.update_layout(
         # paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)"
@@ -2435,7 +2453,7 @@ def update_style(fig: go.Figure() = go.Figure()):
 def reachtube_tree_slice(
     root: Union[AnalysisTree, AnalysisTreeNode],
     map=None,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     print_dim_list=None,
@@ -2449,6 +2467,8 @@ def reachtube_tree_slice(
     t_upper: float = None
 ):
     """It statically shows all the traces of the verfication."""
+    if fig is None:
+        fig = go.Figure()
     if plot_color is None:
         plot_color = colors
     if isinstance(root, AnalysisTree):
@@ -2555,7 +2575,7 @@ def reachtube_tree_slice(
 def reachtube_tree_single_slice(
     root: Union[AnalysisTree, AnalysisTreeNode],
     agent_id,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     color=None,
@@ -2566,6 +2586,8 @@ def reachtube_tree_single_slice(
     t_upper: float = None
 ):
     """It statically shows the verfication traces of one given agent."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     if plot_color is None:

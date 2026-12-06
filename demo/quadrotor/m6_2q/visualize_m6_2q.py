@@ -1,6 +1,6 @@
+import plotly.graph_objects as go
 from verse.analysis.analysis_tree import AnalysisTree, AnalysisTreeNode
 import os 
-import pyvista as pv 
 from verse.plotter.plotter3D import plot3dReachtube, plot3dMap, plot_polytope_3d
 from verse.map.example_map.map_tacas import M6
 import warnings
@@ -60,7 +60,7 @@ key_list = list(time_dict.keys())
 
 for i in range(len(key_list)):
     print(i)
-    fig = pv.Plotter(off_screen=True)
+    fig = go.Figure()
     fig = plot3dMap(tmp_map, ax = fig, width=0.05)
     for j in range(0,i):
         for content in time_dict[key_list[j]]:
@@ -72,15 +72,15 @@ for i in range(len(key_list)):
             fig = plot_polytope_3d(poly1.A, poly1.b, ax=fig, color='r', edge=True)
             poly2 = pc.box2poly(np.array(b2).T)
             fig = plot_polytope_3d(poly2.A, poly2.b, ax=fig, color='b', edge=True)
-    fig.set_background("#e0e0e0")
-    fig.camera.view_angle = 20.0
-    fig.camera.azimuth = 60
-    fig.camera.elevation = -15
-    fig.show(screenshot=f'./gif/quadrotor_{i}.png')
+    # camera at azimuth 60 deg, elevation -15 deg
+    az, el = np.radians(60), np.radians(-15)
+    fig.update_layout(scene=dict(bgcolor="#e0e0e0", aspectmode="data"),
+                      scene_camera=dict(eye=dict(x=2 * np.cos(el) * np.cos(az), y=2 * np.cos(el) * np.sin(az), z=2 * np.sin(el))))
+    fig.write_image(f'./gif/quadrotor_{i}.png')
 
 
 
-# fig = pv.Plotter()
+# fig = go.Figure()
 # fig = plot3dMap(tmp_map, ax=fig, width=0.05)
 # fig = plot3dReachtube(traces, "test1", 1, 2, 3, "r", fig, edge=True)
 # fig = plot3dReachtube(traces, "test2", 1, 2, 3, "b", fig, edge=True)

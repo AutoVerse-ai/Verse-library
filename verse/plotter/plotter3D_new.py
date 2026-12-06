@@ -34,7 +34,7 @@ color_array_def = [
 
 def simulation_tree_3d(
     root: Union[AnalysisTree, AnalysisTreeNode],
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     x_title: str = None, 
     y_dim: int = 2,
@@ -51,6 +51,8 @@ def simulation_tree_3d(
     zrange=[],
 ):
     """It statically shows all the traces of the simulation."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     root = sample_trace(root, sample_rate)
@@ -99,7 +101,7 @@ def simulation_tree_3d(
 
 def reachtube_tree_3d(
     root: Union[AnalysisTree, AnalysisTreeNode],
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     x_title: str = None, 
     y_dim: int = 2,
@@ -117,6 +119,8 @@ def reachtube_tree_3d(
     combine_rect=None,
 ):
     """It statically shows all the traces of the verfication."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     root = sample_trace(root, sample_rate)
@@ -165,7 +169,9 @@ def reachtube_tree_3d(
     return fig
 
 
-def draw_map_3d(map: LaneMap_3d, fig=go.Figure(), fill_type="outline", color="rgba(0,0,0,1)"):
+def draw_map_3d(map: LaneMap_3d, fig=None, fill_type="outline", color="rgba(0,0,0,1)"):
+    if fig is None:
+        fig = go.Figure()
     if map is None:
         return fig
     num = 100
@@ -232,7 +238,7 @@ def draw_map_3d(map: LaneMap_3d, fig=go.Figure(), fill_type="outline", color="rg
 def simulation_tree_single_3d(
     root: Union[AnalysisTree, AnalysisTreeNode],
     agent_id,
-    fig: go.Figure() = go.Figure(),
+    fig: go.Figure = None,
     x_dim: int = 1,
     y_dim: int = 2,
     z_dim: int = 3,
@@ -241,6 +247,8 @@ def simulation_tree_single_3d(
     print_dim_list=None,
 ):
     """It statically shows the simulation traces of one given agent."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     if color_array is None:
@@ -328,7 +336,7 @@ def simulation_tree_single_3d(
 def reachtube_tree_single_3d(
     root: Union[AnalysisTree, AnalysisTreeNode],
     agent_id,
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     y_dim: int = 2,
     z_dim: int = 3,
@@ -338,6 +346,8 @@ def reachtube_tree_single_3d(
     combine_rect=None,
 ):
     """It statically shows the verfication traces of one given agent."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
     if color_array is None:
@@ -504,8 +514,10 @@ def sample_trace(root, sample_rate: int = 1):
     return root
 
 
-def update_style(fig: go.Figure() = go.Figure(), x_title=None, y_title=None, z_title=None):
+def update_style(fig: go.Figure = None, x_title=None, y_title=None, z_title=None):
     # fig.update_traces(line={'width': 3})
+    if fig is None:
+        fig = go.Figure()
     fig.update_layout(
         # paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)"
@@ -594,7 +606,7 @@ duration = 1
 
 def reachtube_anime_3d(
     root: Union[AnalysisTree, AnalysisTreeNode],
-    fig=go.Figure(),
+    fig=None,
     x_dim: int = 1,
     x_title: str = None, 
     y_dim: int = 2,
@@ -609,6 +621,8 @@ def reachtube_anime_3d(
     name = "animation.gif"
 ):
     """It gives the animation of the verification traces in 3D."""
+    if fig is None:
+        fig = go.Figure()
     if isinstance(root, AnalysisTree):
         root = root.root
 

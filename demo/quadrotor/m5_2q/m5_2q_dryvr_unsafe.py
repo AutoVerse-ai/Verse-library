@@ -1,10 +1,10 @@
+import plotly.graph_objects as go
 from quadrotor_agent import QuadrotorAgent
 from verse.scenario.scenario import Benchmark
 from verse.plotter.plotter2D import reachtube_tree
 from verse.plotter.plotter3D_new import *
 from verse.plotter.plotter3D import *
 from verse.map.example_map.map_tacas import M5
-import pyvista as pv
 from enum import Enum, auto
 import warnings
 import sys
@@ -63,7 +63,7 @@ if __name__ == "__main__":
 
     # traces = scenario.simulate(40, time_step, seed=4)
     # fig = go.Figure()
-    # fig = simulation_tree_3d(traces, tmp_map, fig, 1, 2, 3, [1, 2, 3])
+    # fig = simulation_tree_3d(traces, fig, 1, None, 2, None, 3, None, [1, 2, 3], map=tmp_map)
     # fig.show()
 
     if bench.config.compare:
@@ -99,19 +99,19 @@ if __name__ == "__main__":
     # if len(sys.argv)>1 and sys.argv[1]=='pl':
     if bench.config.plot:
         if traces.type == AnalysisTreeNodeType.REACH_TUBE:
-            fig = pv.Plotter()
+            fig = go.Figure()
             fig = plot3dMap(tmp_map, ax=fig)
             fig = plot3dReachtube(traces, "test1", 1, 2, 3, color="r", ax=fig)
             fig = plot3dReachtube(traces, "test2", 1, 2, 3, color="b", ax=fig)
             fig = plot_line_3d([0, 0, 0], [10, 0, 0], fig, "r", line_width=5)
             fig = plot_line_3d([0, 0, 0], [0, 10, 0], fig, "g", line_width=5)
             fig = plot_line_3d([0, 0, 0], [0, 0, 10], fig, "b", line_width=5)
-            fig.set_background("#e0e0e0")
+            fig.update_layout(scene=dict(bgcolor="#e0e0e0", aspectmode="data"))
             fig.show()
         else:
             fig = go.Figure()
             fig = draw_map_3d(tmp_map, fig, fill_type="center")
-            fig = simulation_tree_3d(traces, tmp_map, fig, 1, 2, 3, [1, 2, 3])
+            fig = simulation_tree_3d(traces, fig, 1, None, 2, None, 3, None, [1, 2, 3], map=tmp_map)
             fig.update_layout(
                 scene=dict(
                     # xaxis = dict(nticks=4, range=[],),

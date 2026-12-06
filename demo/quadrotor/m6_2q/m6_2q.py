@@ -1,3 +1,4 @@
+import plotly.graph_objects as go
 from quadrotor_agent import QuadrotorAgent
 from verse.scenario.scenario import Benchmark
 from verse.plotter.plotter3D_new import *
@@ -60,13 +61,12 @@ if __name__ == "__main__":
         exit(0)
     traces = bench.run(40, time_step)
     if bench.config.plot:
-        import pyvista as pv
 
-        fig = pv.Plotter()
+        fig = go.Figure()
         fig = plot3dMap(tmp_map, ax=fig, width=0.05)
         fig = plot3dReachtube(traces, "test1", 1, 2, 3, "r", fig, edge=True)
         fig = plot3dReachtube(traces, "test2", 1, 2, 3, "b", fig, edge=True)
-        fig.set_background("#e0e0e0")
+        fig.update_layout(scene=dict(bgcolor="#e0e0e0", aspectmode="data"))
         fig.show()
     if bench.config.dump:
         traces.dump(os.path.join(script_dir, "output1.json"))

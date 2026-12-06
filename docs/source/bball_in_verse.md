@@ -113,7 +113,6 @@ The computed results can be visualized in a number of different ways using Verse
 
 ```python
 from verse.plotter.plotter3D import *
-import pyvista as pv
 import warnings
 
 warnings.filterwarnings("ignore")

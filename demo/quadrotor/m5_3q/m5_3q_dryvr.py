@@ -1,3 +1,4 @@
+import plotly.graph_objects as go
 from quadrotor_agent import QuadrotorAgent
 from verse.analysis.analysis_tree import first_transitions
 from verse.scenario.scenario import Benchmark
@@ -47,10 +48,9 @@ def run(meas=False):
         traces.dump("tree2.json" if meas else "tree1.json")
 
     if bench.config.plot:
-        import pyvista as pv
         import polytope as pc
 
-        fig = pv.Plotter()
+        fig = go.Figure()
         fig = plot3dMap(bench.scenario.map, ax=fig)
         fig = plot3dReachtube(traces, "test1", 1, 2, 3, color="r", ax=fig)
         fig = plot3dReachtube(traces, "test2", 1, 2, 3, color="b", ax=fig)
@@ -58,7 +58,7 @@ def run(meas=False):
         fig = plot_line_3d([0, 0, 0], [10, 0, 0], fig, "r", line_width=5)
         fig = plot_line_3d([0, 0, 0], [0, 10, 0], fig, "g", line_width=5)
         fig = plot_line_3d([0, 0, 0], [0, 0, 10], fig, "b", line_width=5)
-        fig.set_background("#e0e0e0")
+        fig.update_layout(scene=dict(bgcolor="#e0e0e0", aspectmode="data"))
         box = np.array([[40, -5, -10], [50, 5, -6]]).T
         poly = pc.box2poly(box)
         fig = plot_polytope_3d(poly.A, poly.b, fig, trans=0.1, color="yellow")
@@ -108,7 +108,7 @@ if __name__ == "__main__":
 
     # traces = scenario.simulate(40, time_step, seed=4)
     # fig = go.Figure()
-    # fig = simulation_tree_3d(traces, tmp_map, fig, 1, 2, 3, [1, 2, 3])
+    # fig = simulation_tree_3d(traces, fig, 1, None, 2, None, 3, None, [1, 2, 3], map=tmp_map)
     # fig.show()
 
     if "b" in bench.config.args:
