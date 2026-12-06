@@ -6,18 +6,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os 
 
+BALL_DL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "demo", "ball", "ball_bounces.py")
+
 class TestBaseAgents(unittest.TestCase):
 
     def test_initializing_ball(self):
         aball = BallAgent(
-        "red_ball", file_name="./demo/ball/ball_bounces.py"
+        "red_ball", file_name=BALL_DL
         )
         self.assertTrue(aball.id == "red_ball")
         print("Initilizing test Passed")
 
     def test_trace_ball(self):
         aball = BallAgent(
-        "red_ball", file_name="./demo/ball/ball_bounces.py"
+        "red_ball", file_name=BALL_DL
         )
         trace = aball.TC_simulate({"none"}, [5, 10, 2, 2], 10, 0.05)
         self.assertTrue(len(trace) == 201)

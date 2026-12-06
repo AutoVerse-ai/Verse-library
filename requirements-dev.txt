@@ -1,2 +1,2 @@
-pre-commit
-black
+# Development tools (pytest, black, pylint, pre-commit) on top of Verse.
+-e .[dev]
