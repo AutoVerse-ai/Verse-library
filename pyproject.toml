@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "Verse: reachability analysis and verification of multi-agent hybrid systems, with sensor programs"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "Licence.txt" }
+license = "NCSA"
+license-files = ["Licence.txt"]
 authors = [
     { name = "Yangge Li" },
     { name = "Alex Yuan" },
@@ -21,7 +22,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
-    "License :: OSI Approved :: University of Illinois/NCSA Open Source License",
     "Operating System :: MacOS",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
