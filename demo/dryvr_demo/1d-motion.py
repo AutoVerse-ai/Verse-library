@@ -28,11 +28,13 @@ def decisionLogic(ego: State):
     # Variables that are not assigned are assumed to be unchanged
     cr = 0.85
     output = copy.deepcopy(ego)
-    if ego.mode == PointMode.STOPPED and ego.vx !=0:
+    # In verification vx is an interval; `vx != 1` would hold for any interval of positive width and the
+    # reset would fire forever, so the guards test for vx outside a band around the mode's velocity.
+    if ego.mode == PointMode.STOPPED and (ego.vx < 0 - 0.01 or ego.vx > 0 + 0.01):
         output.vx = 0
-    if ego.mode == PointMode.LEFT and ego.vx !=-1:
+    if ego.mode == PointMode.LEFT and (ego.vx < -1 - 0.01 or ego.vx > -1 + 0.01):
         output.vx = -1
-    if ego.mode == PointMode.RIGHT and ego.vx !=1:
+    if ego.mode == PointMode.RIGHT and (ego.vx < 1 - 0.01 or ego.vx > 1 + 0.01):
         output.vx = 1
 
     # bouncing type logic from before
@@ -47,7 +49,8 @@ def decisionLogic(ego: State):
 
 if __name__ == "__main__":
     pointPair = Scenario(ScenarioConfig(parallel=False))  # scenario too small, parallel too slow
-    CONTROLLER = "./demo/dryvr_demo/1d-motion.py"
+    import os
+    CONTROLLER = os.path.join(os.path.realpath(os.path.dirname(__file__)), "1d-motion.py")
     pt1 = LineAgent("red-ball", file_name=CONTROLLER)
     pt2 = LineAgent("green-ball", file_name=CONTROLLER)
     pointPair.add_agent(pt1)
