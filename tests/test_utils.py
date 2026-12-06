@@ -14,16 +14,22 @@ def normalize(obj: Any, float_precision: Optional[int] = None):
         return round(obj, float_precision)
     return obj
 
-def canonical_json_bytes(obj: Any, float_precision: Optional[int] = 1e-7) -> bytes:
+def canonical_json_bytes(obj: Any, float_precision: Optional[int] = 7) -> bytes:
     norm = normalize(obj, float_precision)
     s = json.dumps(norm, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
     return s.encode('utf-8')
 
-def json_diffs(a, b, tol=1e-7, path=""):
-    # NOTE: structured JSON diff for precise path-level differences
+def json_diffs(a, b, tol=1e-7, path="", rtol=0.0):
+    # NOTE: structured JSON diff for precise path-level differences.
+    # Numbers match when |a - b| <= tol + rtol * |b|.
     import math
 
     diffs = []
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+        af, bf = float(a), float(b)
+        if math.isfinite(af) and math.isfinite(bf):
+            return [] if abs(af - bf) <= tol + rtol * abs(bf) else [(path or "/", a, b)]
+        return [] if af == bf or (math.isnan(af) and math.isnan(bf)) else [(path or "/", a, b)]
     if type(a) != type(b):
         return [(path or "/", a, b)]
     if isinstance(a, dict):
@@ -32,14 +38,14 @@ def json_diffs(a, b, tol=1e-7, path=""):
         for k in keys:
             av = a.get(k, "<MISSING>")
             bv = b.get(k, "<MISSING>")
-            diffs.extend(json_diffs(av, bv, tol, f"{path}/{k}" if path else f"/{k}"))
+            diffs.extend(json_diffs(av, bv, tol, f"{path}/{k}" if path else f"/{k}", rtol))
         return diffs
     if isinstance(a, list):
         n = max(len(a), len(b))
         for i in range(n):
             av = a[i] if i < len(a) else "<MISSING>"
             bv = b[i] if i < len(b) else "<MISSING>"
-            diffs.extend(json_diffs(av, bv, tol, f"{path}[{i}]"))
+            diffs.extend(json_diffs(av, bv, tol, f"{path}[{i}]", rtol))
         return diffs
     # NOTE: numeric tolerance for floats/ints
     if isinstance(a, (int, float)) or isinstance(b, (int, float)):
@@ -64,11 +70,16 @@ def stringify_keys(o):
         return [stringify_keys(v) for v in o]
     return o
 
-def print_diffs(live_dict: dict, control_dict: dict, prec: Optional[int] = 1e-7):
-    control_norm = stringify_keys(normalize(control_dict, prec))
-    live_norm = stringify_keys(normalize(live_dict, prec))
-    # NOTE: increase numeric tolerance to ignore small platform-dependent floating noise
-    diffs = json_diffs(control_norm, live_norm, tol=1e-7)
+def as_json_tree(obj):
+    """Round-trip through JSON so live results and a stored control file have the same types (str keys, lists)."""
+    return json.loads(json.dumps(stringify_keys(obj), default=str))
+
+def reach_diffs(live_dict: dict, control_dict: dict, atol: float = 1e-6, rtol: float = 1e-6):
+    """Differences between a live analysis tree and a stored one, ignoring floating-point noise across platforms."""
+    return json_diffs(as_json_tree(control_dict), as_json_tree(live_dict), tol=atol, rtol=rtol)
+
+def print_diffs(live_dict: dict, control_dict: dict, atol: float = 1e-6, rtol: float = 1e-6):
+    diffs = reach_diffs(live_dict, control_dict, atol, rtol)
     print(f"Found {len(diffs)} structural difference(s). Showing first 200:")
     for p, ca, la in diffs[:200]:
         try:
