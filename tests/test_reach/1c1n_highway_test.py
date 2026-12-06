@@ -3,7 +3,7 @@ from verse.map.example_map.map_tacas import M1
 from verse.scenario.scenario import  Scenario, ScenarioConfig
 from enum import Enum, auto
 from verse.plotter.plotter2D import *
-from tests.test_utils import analysis_tree_to_dict, canonical_json_bytes, print_diffs
+from tests.test_utils import analysis_tree_to_dict, print_diffs, reach_diffs
 
 import sys
 import plotly.graph_objects as go
@@ -62,17 +62,11 @@ class TestVerify(unittest.TestCase):
         with open(control_path, 'r', encoding='utf-8') as f:
             control_dict = json.load(f)
 
-        # NOTE: reduce precision to avoid spurious diffs from sub-nanosecond noise
-        prec = 7
-        live_text = canonical_json_bytes(live_dict, float_precision=prec).decode('utf-8')
-        control_text = canonical_json_bytes(control_dict, float_precision=prec).decode('utf-8')
-        live_hash = hashlib.sha256(live_text.encode('utf-8')).hexdigest()
-        control_hash = hashlib.sha256(control_text.encode('utf-8')).hexdigest()
-
-        if live_hash != control_hash:
+        # Same tree structure and modes; reach-set bounds equal up to floating-point noise across platforms.
+        diffs = reach_diffs(live_dict, control_dict)
+        if diffs:
             print_diffs(live_dict, control_dict)
-
-        self.assertEqual(live_hash, control_hash)
+        self.assertEqual(diffs, [])
         print("Highway (1c1n, straight, 3 lane) verification test Passed")
 
 if __name__ == "__main__":

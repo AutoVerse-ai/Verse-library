@@ -1,9 +1,9 @@
+import plotly.graph_objects as go
 from quadrotor_agent import QuadrotorAgent
 from verse.scenario.scenario import Benchmark
 from verse.plotter.plotter3D_new import *
 from verse.plotter.plotter3D import *
 from verse.map.example_map.map_tacas import M6
-import pyvista as pv
 from enum import Enum, auto
 import warnings
 import sys
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     if bench.config.plot:
         fig = go.Figure()
         fig = draw_map_3d(tmp_map, fig, fill_type="center")
-        fig = simulation_tree_3d(traces, tmp_map, fig, 1, 2, 3, [1, 2, 3])
+        fig = simulation_tree_3d(traces, fig, 1, None, 2, None, 3, None, [1, 2, 3], map=tmp_map)
         fig.update_layout(
             scene=dict(
                 # xaxis = dict(nticks=4, range=xrange,),

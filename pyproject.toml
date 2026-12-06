@@ -1,7 +1,91 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verse-lib"
+dynamic = ["version"]
+description = "Verse: reachability analysis and verification of multi-agent hybrid systems, with sensor programs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "NCSA"
+license-files = ["Licence.txt"]
+authors = [
+    { name = "Yangge Li" },
+    { name = "Alex Yuan" },
+    { name = "Haoqing Zhu" },
+    { name = "Sayan Mitra" },
+    { name = "Reliable Autonomy Group, UIUC" },
+]
+keywords = ["reachability", "verification", "hybrid systems", "multi-agent", "cyber-physical systems"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "sympy>=1.12",
+    "matplotlib>=3.7",
+    "plotly>=5.18",
+    "dash>=2.14",
+    "imageio>=2.31",
+    "pillow>=10.0",
+    "polytope>=0.2.5",
+    "z3-solver>=4.12",
+    "cvxpy>=1.4",
+    "highspy>=1.7",  # HiGHS, the MPC solver of the spacecraft demos
+    "ray>=2.9",
+    "networkx>=3.0",
+    "graphviz>=0.20",
+    "portion>=2.4",
+    "Pympler>=1.0",
+    "intervaltree>=3.1",
+    "astunparse>=1.6.3",
+    "six>=1.16",
+    "beautifulsoup4>=4.12",
+    "lxml>=4.9",
+    "tqdm>=4.66",
+    "typing_extensions>=4.7",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+# Sensor programs with CROWN bounds (verse.analysis.parsed_wrap). auto_LiRPA 0.8 is not on PyPI yet; install it
+# from GitHub as the README describes. Its tested range is torch < 2.12.
+crown = ["torch>=2.2,<2.12", "appdirs>=1.4.4", "packaging>=20.0"]
+# Image export of plotly figures (fig.write_image), used by a few demos.
+export = ["kaleido>=0.2.1"]
+dev = ["pytest>=7", "black", "pylint", "pre-commit"]
+docs = ["sphinx", "myst-parser", "sphinx_rtd_theme", "numpydoc"]
+
+[project.urls]
+Homepage = "https://github.com/AutoVerse-ai/Verse-library"
+Documentation = "https://autoverse-ai.github.io/Verse-library/"
+Issues = "https://github.com/AutoVerse-ai/Verse-library/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "verse.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["verse*"]
+exclude = ["verse.analysis.NeuReach*"]
+
+[tool.setuptools.package-data]
+"verse.agents.example_agent" = ["prarm.json"]
+
 [tool.black]
 line-length = 100
-target-version = ['py38']
-exclude = 'NeuReach'
+target-version = ["py310"]
+exclude = "NeuReach"
 
 [tool.pylint.main]
 # Analyse import fallback blocks. This can be used to support both Python 2 and 3
@@ -83,7 +167,7 @@ persistent = true
 
 # Minimum Python version to use for version dependent checks. Will default to the
 # version used to run pylint.
-py-version = "3.8"
+py-version = "3.10"
 
 # Discover python modules and packages in the file system subtree.
 # recursive =

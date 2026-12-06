@@ -48,11 +48,27 @@ class ScenarioConfig:
     pca: bool = True
     """If true, uses the PCA algorithm to generate the starsets, otherwise, uses DryVR and rectangular overapproximations"""
 
+    def __setattr__(self, name, value):
+        if name == "reachability_method" and isinstance(value, str):
+            value = _reachability_method_from_name(value)
+        super().__setattr__(name, value)
+
+
+def _reachability_method_from_name(name: str) -> ReachabilityMethod:
+    """Map a method name such as "DRYVR", "NeuReach" or "MIXMONO_CONT" (case and underscores ignored) to the enum."""
+    key = name.replace("_", "").upper()
+    for method in ReachabilityMethod:
+        if method.name.replace("_", "") == key:
+            return method
+    raise ValueError(f"Unknown reachability method {name!r}; choose from {[m.name for m in ReachabilityMethod]}")
+
 
 class Scenario:
     """A simulation/verification scenario."""
 
-    def __init__(self, config=ScenarioConfig()):
+    def __init__(self, config=None):
+        if config is None:
+            config = ScenarioConfig()
         self.agent_dict: Dict[str, BaseAgent] = {}
         self.simulator = Simulator(config)
         self.verifier = Verifier(config)
@@ -192,6 +208,8 @@ class Scenario:
             )
 
     def _check_init(self):
+        if not self.agent_dict:
+            raise ValueError("Scenario has no agents; call add_agent before simulate or verify")
         for agent_id in self.agent_dict.keys():
             assert agent_id in self.init_dict, "init of {} not initialized".format(agent_id)
             assert agent_id in self.init_mode_dict, "init_mode of {} not initialized".format(
@@ -224,7 +242,7 @@ class Scenario:
             Parameters:
 
                 time_horizon (float): Time limit of simulation. Positive float.
-                time_step (float): \delta, the sampling period for continuous evolution.
+                time_step (float): delta, the sampling period for continuous evolution.
                 max_height (int): Maximum number of discrete transitions
                 seed (int): Seed for sampling initial state if a initial region is given.
 
@@ -552,6 +570,9 @@ class Benchmark:
 
     def report(self):
         print("report:")
+        if not hasattr(self, "traces"):
+            print("no run yet")
+            return
         print("#agents:", self.num_agent)
         print("agent type:", self.agent_type)
         print("map name:", self.map_name)

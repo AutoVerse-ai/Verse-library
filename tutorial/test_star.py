@@ -95,6 +95,7 @@ scenario.add_agent(car2)
 scenario.set_sensor(BaseStarSensor())
 
 scenario.config.reachability_method = ReachabilityMethod.STAR_SETS
+scenario.config.pca = False  # star sets from DryVR rectangles; the PCA fit does not finish in reasonable time here
 
 traces_veri = scenario.verify(8, 0.01)
 #traces_veri = scenario.verify(20, 0.01)

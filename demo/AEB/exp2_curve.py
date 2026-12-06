@@ -16,7 +16,6 @@ import sys
 import plotly.graph_objects as go
 import matplotlib.pyplot as plt
 
-import pyvista as pv
 from verse.plotter.plotter3D import *
 
 
@@ -112,7 +111,7 @@ if __name__ == "__main__":
     #                       2, 'lines', 'trace', combine_rect=1)
     # fig.show()
 
-    # fig = pv.Plotter()
+    # fig = go.Figure()
     # fig = plot3dReachtube(traces,'car1',1,2,0,'b',fig)
     # fig = plot3dReachtube(traces,'car2',1,2,0,'r',fig)
     # fig = plot3dReachtube(traces,'car3',1,2,0,'g',fig)

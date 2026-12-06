@@ -30,13 +30,13 @@ class ThermoAgent(BaseAgent):
 
     @staticmethod
     def dynamics_heat(t, state):
-        x = state
+        x = state[0]
         x_dot = 40-0.5*x
         return [x_dot]
     
     @staticmethod
     def dynamics_cool(t, state):
-        x = state
+        x = state[0]
         x_dot = 30-0.5*x
         return [x_dot]
     

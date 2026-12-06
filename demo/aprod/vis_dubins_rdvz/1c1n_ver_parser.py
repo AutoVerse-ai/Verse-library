@@ -11,7 +11,7 @@ import time
 
 import sys
 import plotly.graph_objects as go
-from parser_wrapper import clear_parse_cache
+from verse.analysis.parsed_wrap import clear_parse_cache
 
 class AgentMode(Enum):
     Normal = auto()

@@ -11,7 +11,7 @@ import time
 
 import sys
 import plotly.graph_objects as go
-from parser_wrapper import clear_parse_cache
+from verse.analysis.parsed_wrap import clear_parse_cache
 
 class AgentMode(Enum):
     Normal = auto()
@@ -80,13 +80,12 @@ if __name__ == "__main__":
     T, time_step = 15, 0.05
 
 
-    # start = time.perf_counter()
-    # traces = scenario.verify(T, time_step)
-    # print(f'Runtime for T={T}, ts={time_step}: {time.perf_counter()-start:.2f}')
-    # diam = time_step_diameter_rect(traces, T, time_step)
-    # diam_0, diam_f, diam_bar = 0.4, diam[-1], (sum(diam)+0.0)/len(diam)
-    # # diam_0, diam_f, diam_bar = 0.04, diam[-1], (sum(diam)+0.0)/len(diam)
-    # print(f'F/I: {diam_f/diam_0:.2f}, A/I: {diam_bar/diam_0:.2f}; raw final: {diam_f:.2f}, raw average: {diam_bar:.2f}')
+    start = time.perf_counter()
+    traces = scenario.verify(T, time_step)
+    print(f'Runtime for T={T}, ts={time_step}: {time.perf_counter()-start:.2f}')
+    diam = time_step_diameter_rect(traces, T, time_step)
+    diam_0, diam_f, diam_bar = 0.04, diam[-1], (sum(diam)+0.0)/len(diam)  # initial width of the paper's row
+    print(f'F/I: {diam_f/diam_0:.2f}, A/I: {diam_bar/diam_0:.2f}; raw final: {diam_f:.2f}, raw average: {diam_bar:.2f}')
     # fig = go.Figure()
     # fig = reachtube_tree(traces, None, fig, 1, 2, [1, 2], "lines", "trace")
     # # fig = reachtube_tree(traces, fig, 1, 2, [1, 2], "lines", "trace")

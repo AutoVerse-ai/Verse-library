@@ -286,9 +286,7 @@ if __name__ == "__main__":
         print(f"Constrained bounds: {constrained_bounds}")
         print(f"Output function: {output_func}")
 
-""" 
-    NOTE: The most complex part requiring some attention is the Z3 optimization loop in
-    bounded_piecewise_z3(). The function creates separate Optimize() instances for min/max
-    per variable per branch, which can be slow for complex conditions or many variables.
-    Consider caching or refactoring if performance becomes an issue. 
-"""
+# NOTE: The most complex part requiring some attention is the Z3 optimization loop in
+# bounded_piecewise_z3(). The function creates separate Optimize() instances for min/max
+# per variable per branch, which can be slow for complex conditions or many variables.
+# Consider caching or refactoring if performance becomes an issue.

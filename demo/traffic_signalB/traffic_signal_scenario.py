@@ -1,4 +1,4 @@
-from mp4_p2 import VehicleAgent, TrafficSignalAgent, TrafficSensor, eval_velocity, sample_init
+from traffic_signal_agents import VehicleAgent, TrafficSignalAgent, TrafficSensor, eval_velocity, sample_init
 from verse import Scenario, ScenarioConfig
 from vehicle_controller import VehicleMode, TLMode
 
@@ -60,6 +60,6 @@ if __name__ == "__main__":
     fig = go.Figure()
     fig = simulation_tree_3d(trace, fig,\
                               0,'time', 1,'x',2,'y')
-    fig.write_html('simulate.html', auto_open=True)
+    fig.show()
     # -----------------------------------------
 

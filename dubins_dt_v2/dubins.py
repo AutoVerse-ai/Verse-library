@@ -10,7 +10,6 @@ import plotly.graph_objects as go
 import torch
 # from auto_LiRPA import BoundedTensor
 from verse.utils.utils import wrap_to_pi
-import pyvista as pv
 
 from dubin_sensor import DubinSensor
 
@@ -187,7 +186,7 @@ if __name__ == "__main__":
     scenario.add_agent(car2)
     #trace = scenario.simulate(4, 1)
     #fig = simulation_tree(trace)
-    # plotter = pv.Plotter()
+    # plotter = go.Figure()
     trace = scenario.verify(20, 1) # increasing ts to 0.1 to increase learning speed, do the same for dryvr2
     fig = reachtube_tree(trace) 
     fig.show() 

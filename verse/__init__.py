@@ -1,3 +1,5 @@
+__version__ = "2.0.0"
+
 from verse import agents, sensor, scenario, map, parser, automaton, analysis
 from verse.agents import BaseAgent
 from verse.sensor import BaseSensor

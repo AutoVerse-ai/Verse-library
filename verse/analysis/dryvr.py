@@ -77,7 +77,7 @@ def get_reachtube_segment(
             new_min = min(np.min(points[dim_ind - 1, 1:, 1]) + _TRUE_MIN_CONST, -10)
             if initial_radii[dim_ind - 1] == 0:
                 # exclude initial set, then add true minimum points
-                new_points: np.ndarray = np.row_stack(
+                new_points: np.ndarray = np.vstack(
                     (
                         np.array((points[dim_ind - 1, 1, 0], new_min)),
                         np.array((points[dim_ind - 1, -1, 0], new_min)),
@@ -85,7 +85,7 @@ def get_reachtube_segment(
                 )
             else:
                 # start from zero, then add true minimum points
-                new_points: np.ndarray = np.row_stack(
+                new_points: np.ndarray = np.vstack(
                     (
                         points[dim_ind - 1, 0, :],
                         np.array((points[dim_ind - 1, 0, 0], new_min)),

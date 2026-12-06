@@ -1,40 +1,27 @@
-# 1. Match your local environment exactly
-FROM python:3.11.9-slim
+# Verse 2.0 with the CROWN sensor-program backend (auto_LiRPA), CPU only.
+#   docker build -t verse .
+#   docker run --rm -it verse                       # a shell in /workspace/Verse-library
+#   docker run --rm verse python tests/run_demos.py --suite crown
+# Debian trixie: its glibc (2.41) is new enough for the z3-solver wheels on both amd64 and arm64.
+FROM python:3.12-slim-trixie
 
-WORKDIR /app
-
-# Ensure logs appear in real-time and python looks in /app for modules
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONPATH="/app" \
-    # Tell VTK and Matplotlib to run without a physical screen
-    QT_QPA_PLATFORM=offscreen \
-    MPLBACKEND=Agg
+    MPLBACKEND=Agg \
+    PIP_NO_CACHE_DIR=1
 
-# 2. Install system dependencies
-# Added libgl1, libglib2.0, and xvfb to solve the 'libGL.so.1' and VTK errors
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    cmake \
-    git \
-    libgl1 \
-    libglib2.0-0 \
-    libxrender1 \
-    libxext6 \
-    xvfb \
+# git: pip installs auto_LiRPA from GitHub
+RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
-# 3. Install Torch for CUDA 12.1 (The Linux version)
-RUN pip install --no-cache-dir torch==2.3.1 --index-url https://download.pytorch.org/whl/cu121
+# CPU-only torch, in the range auto_LiRPA 0.8 supports
+RUN pip install "torch<2.12" --index-url https://download.pytorch.org/whl/cpu
 
-# 4. Use your cleaned requirements (from the PowerShell script below)
-COPY requirements_docker.txt .
-RUN pip install --no-cache-dir -r requirements_docker.txt
+WORKDIR /workspace/Verse-library
+# Dependencies first, so editing demos does not reinstall them
+COPY pyproject.toml README.md Licence.txt ./
+COPY verse ./verse
+RUN pip install ".[crown]" \
+    && pip install "auto_LiRPA @ git+https://github.com/Verified-Intelligence/auto_LiRPA.git@e393035" --ignore-requires-python
 
-# 5. Install my forked auto_LiRPA directly from GitHub
-RUN pip install --no-cache-dir git+https://github.com/AlexYFM/auto_LiRPA.git@711153a6e9253bd996f80d467c081314469f4e34
-
-# 6. Copy the rest of your project
-COPY . /app
-
-# Default command
-CMD ["python", "demo/aprod/orbital_docking_demo_ver_gpa_parser_wrapper.py"]
+COPY . .
+CMD ["bash"]
