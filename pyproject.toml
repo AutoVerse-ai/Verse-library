@@ -11,9 +11,10 @@ requires-python = ">=3.10"
 license = { file = "Licence.txt" }
 authors = [
     { name = "Yangge Li" },
-    { name = "Katherine Braught" },
+    { name = "Alex Yuan" },
     { name = "Haoqing Zhu" },
-    { name = "Reliable Autonomy Group, University of Illinois Urbana-Champaign" },
+    { name = "Sayan Mitra" },
+    { name = "Reliable Autonomy Group, UIUC" },
 ]
 keywords = ["reachability", "verification", "hybrid systems", "multi-agent", "cyber-physical systems"]
 classifiers = [
