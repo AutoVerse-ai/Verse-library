@@ -17,8 +17,8 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "docs", "source", "figs", "gallery")
 sys.path.insert(0, HERE)
 
-# kind "3d": reach tubes in (x, y, time) from the saved verification tree; "gif": top-down animation of it;
-# "native": the demo's own figure.
+# kind "3d": reach tubes in (x, y, time) from the saved verification tree; "xyz": reach tubes in (x, y, z) for 3-D
+# agents; "gif": top-down animation; "native": the demo's own figure.
 GALLERY = {
     "spacecraft_reach_avoid": dict(
         kind="3d", script="demo/spacecraft/reach_avoid/verify_reach_avoid.py", args=["--no-plot"],
@@ -42,9 +42,16 @@ GALLERY = {
         kind="gif", script="demo/highway/m1_1c2n/m1_1c2n.py", args=["v"],
         title="Highway, one controlled car and two NPC cars: reachable sets",
         labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"}),
-    "quadrotor_3d": dict(
-        kind="native", script="demo/quadrotor/m5_2q/m5_2q_dryvr.py", args=["vp"],
-        title="Two quadrotors on 3-D tracks: reach tubes"),
+    "curved_highway": dict(
+        kind="3d", script="demo/highway/m4_1c2n/m4_1c2n.py", args=["v"],
+        title="Curved three-lane road from an OpenDRIVE file: one controlled car, two NPC cars",
+        labels={"car1": "controlled car", "car2": "NPC car 1", "car3": "NPC car 2"},
+        x_title="x (m)", y_title="y (m)", t_title="time (s)", time_aspect=0.8, stride=2),
+    "drone_figure8": dict(
+        kind="xyz", script="demo/quadrotor/m6_2q/m6_2q.py", args=["v"],
+        title="Two quadrotors on three stacked figure-8 tracks: reach tubes in 3-D",
+        labels={"test1": "quadrotor 1", "test2": "quadrotor 2"}, x_title="x (m)", y_title="y (m)", z_title="z (m)",
+        stride=3),
 }
 
 
@@ -88,7 +95,12 @@ def main(names, render_only=False):
             out = f"{name}.png"
         else:
             tree, lane_map = render.load(os.path.join(tmp, "tree_0.json"), os.path.join(tmp, "tree_0_map.pkl"))
-            if spec["kind"] == "3d":
+            if spec["kind"] == "xyz":
+                opts = {k: spec[k] for k in ("labels", "x_title", "y_title", "z_title", "stride") if k in spec}
+                fig = render.figure_xyz(tree, lane_map, title=spec["title"], **opts)
+                out = f"{name}.png"
+                fig.write_image(os.path.join(OUT, out), scale=2)
+            elif spec["kind"] == "3d":
                 opts = {k: spec[k] for k in ("labels", "x_title", "y_title", "t_title", "time_aspect", "stride")
                         if k in spec}
                 fig = render.figure_xyt(tree, lane_map, title=spec["title"], **opts)

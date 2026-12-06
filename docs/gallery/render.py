@@ -188,3 +188,39 @@ def gif_topdown(tree: AnalysisTree, out: str, lane_map=None, title: str = "", la
         plt.close(fig)
     images += [images[-1]] * fps  # hold the last frame for a second
     imageio.mimsave(out, images, duration=1 / fps, loop=0)
+
+
+def figure_xyz(tree: AnalysisTree, lane_map=None, title: str = "", labels: Optional[Dict[str, str]] = None,
+               agents: Optional[Sequence[str]] = None, dims=(1, 2, 3), stride: int = 1, x_title: str = "x",
+               y_title: str = "y", z_title: str = "z") -> go.Figure:
+    """Reach tubes in physical (x, y, z) space, for 3-D agents such as quadrotors, over their 3-D track map."""
+    from verse.plotter.plotter3D import plot3dMap
+
+    fig = go.Figure()
+    agents = list(agents or agent_ids(tree))
+    xd, yd, zd = dims
+    for k, a in enumerate(agents):
+        boxes = []
+        for node in tree.nodes:
+            trace = node.trace.get(a)
+            if trace is None:
+                continue
+            nb = [(trace[i][xd], trace[i + 1][xd], trace[i][yd], trace[i + 1][yd], trace[i][zd], trace[i + 1][zd])
+                  for i in range(0, len(trace) - 1, 2)]
+            boxes += merge_boxes(nb, stride)  # (x, y, z) extents; merge_boxes treats the third pair generically
+        fig = plot_boxes_3d([((x0, y0, z0), (x1, y1, z1)) for x0, x1, y0, y1, z0, z1 in boxes], ax=fig,
+                            color=PALETTE[k % len(PALETTE)], trans=0.35, edge=False, name=(labels or {}).get(a, a))
+    if lane_map is not None:
+        fig = plot3dMap(lane_map, color="#333", ax=fig, width=0.06, num=60)
+    ax_style = dict(tickfont=dict(size=11), title_font=dict(size=14), gridcolor="#e6e6e6", showbackground=False)
+    fig.update_layout(
+        title=dict(text=title, x=0.5, xanchor="center"),
+        scene=dict(xaxis=dict(title=x_title, **ax_style), yaxis=dict(title=y_title, **ax_style),
+                   zaxis=dict(title=z_title, **ax_style), aspectmode="manual",
+                   aspectratio=dict(x=1.4, y=1.4, z=0.55), bgcolor="white"),  # height stretched: tracks 4 m apart
+        scene_camera=dict(eye=dict(x=-1.3, y=-1.5, z=1.0), center=dict(x=0, y=0, z=-0.1)),
+        legend=dict(x=0.02, y=0.98, bgcolor="rgba(255,255,255,0.85)"),
+        template="plotly_white", width=1100, height=700, margin=dict(l=0, r=0, t=60, b=0),
+        font=dict(family="Helvetica, Arial, sans-serif", size=15),
+    )
+    return fig

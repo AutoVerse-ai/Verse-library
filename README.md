@@ -25,12 +25,23 @@ decisions. Safety requirements written as `assert` statements in the decision lo
     sensors; Verse bounds what those sensors report over the whole reachable set.</td>
   </tr>
   <tr>
-    <td><img src="docs/source/figs/gallery/highway.png"/></td>
-    <td><img src="docs/source/figs/gallery/quadrotor_3d.png"/></td>
+    <td><img src="docs/source/figs/gallery/drone_figure8.png"/></td>
+    <td><img src="docs/source/figs/gallery/curved_highway.png"/></td>
   </tr>
   <tr>
-    <td>Highway with two controlled cars among five others. The reachable set splits wherever a car may change lanes.</td>
-    <td>Two quadrotors on 3-D tracks; the first may pass the second on either side.</td>
+    <td>Two quadrotors on three stacked figure-8 tracks. The first may climb or descend to pass the second; both
+    branches are verified.</td>
+    <td>A curved three-lane road imported from OpenDRIVE. The controlled car's reachable set splits where it may
+    overtake.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/source/figs/gallery/highway.png"/></td>
+    <td><img src="docs/source/figs/gallery/rendezvous_sensor.png"/></td>
+  </tr>
+  <tr>
+    <td>Highway with two controlled cars among five others; each lane change is a branch of the reachable set.</td>
+    <td>Two ground robots meet using a field-of-view sensor program; the boxes are the positions reachable at each
+    time.</td>
   </tr>
 </table>
 
