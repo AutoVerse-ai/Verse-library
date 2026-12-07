@@ -48,7 +48,7 @@ def run(track, k: float = 2.0, speed: float = 5.0, model: str = "full", seed: in
     scenario = Scenario(ScenarioConfig(parallel=False, print_level=0))
     scenario.add_agent(drone)
     init = initial_state(track, k, u=(alpha, alpha), e_own=e_own, model=model)
-    scenario.set_init_single("drone", [init, init], ("Approach",))
+    scenario.set_init_single("drone", [init, init], ("Approach", "Start"))
     length = sum(np.linalg.norm(b.center - a.center) for a, b in zip(track.sequence()[:-1],
                                                                        track.sequence()[1:]))
     horizon = horizon or 3.0 * (length + np.linalg.norm(track.sequence()[0].center - track.start)) / speed + 5.0

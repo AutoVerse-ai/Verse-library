@@ -7,7 +7,9 @@ manoeuvre clears the frame by less than 0.3 m beyond k standard deviations (skip
 for that gate.
 
 A crossing of the gate plane is scored from the true geometry: through the opening (pass), into the frame
-(collision, after which the drone is down), or beside it (miss). Then the next gate starts in Approach.
+(collision), or beside it (miss), recorded in outcome_mode. Then the next gate starts in Approach; after a collision
+the drone is down and the agent stops moving. Every crossing resets mode to Approach, so the three outcomes are three
+branches.
 """
 import copy
 from enum import Enum, auto
@@ -18,7 +20,14 @@ class RaceMode(Enum):
     Approach = auto()
     Commit = auto()
     Skip = auto()
-    Crashed = auto()
+
+
+# Outcome at the previous gate. A separate mode keeps the outcomes in separate branches of the reach tree.
+class OutcomeMode(Enum):
+    Start = auto()
+    Passed = auto()
+    Missed = auto()
+    Collided = auto()
 
 
 class State:
@@ -57,10 +66,11 @@ class State:
     misses: float
     collisions: float
     mode: RaceMode
+    outcome_mode: OutcomeMode
 
     def __init__(self, x, y, z, vx, vy, vz, i0, i1, i2, i3, i4, i5, i6, gate, k, u_lat, u_vert, ex, ey, ez,
                  best_sigma, armed, detected, d_est, off_lat, off_vert, sig, skip_margin, d_true, lat_true, vert_true,
-                 passes, misses, collisions, mode: RaceMode):
+                 passes, misses, collisions, mode: RaceMode, outcome_mode: OutcomeMode):
         pass
 
 
@@ -73,16 +83,18 @@ def decisionLogic(ego: State, others: List[State]):
             output.mode = RaceMode.Commit
         elif ego.skip_margin < 0.3:
             output.mode = RaceMode.Skip
-    if ego.mode != RaceMode.Crashed and ego.armed > 0.5 and ego.d_true < 0:
+    if ego.outcome_mode != OutcomeMode.Collided and ego.armed > 0.5 and ego.d_true < 0:
         output.gate = ego.gate + 1
         output.armed = 0
         output.best_sigma = 9
         output.mode = RaceMode.Approach
         if -0.582 < ego.lat_true < 0.582 and -0.582 < ego.vert_true < 0.582:
             output.passes = ego.passes + 1
+            output.outcome_mode = OutcomeMode.Passed
         elif -1.2468 < ego.lat_true < 1.2468 and -1.2468 < ego.vert_true < 1.2468:
             output.collisions = ego.collisions + 1
-            output.mode = RaceMode.Crashed
+            output.outcome_mode = OutcomeMode.Collided
         else:
             output.misses = ego.misses + 1
+            output.outcome_mode = OutcomeMode.Missed
     return output

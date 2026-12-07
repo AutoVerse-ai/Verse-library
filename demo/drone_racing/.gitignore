@@ -1,2 +1,4 @@
 scores*.csv
 *.png
+*.gif
+*.pkl

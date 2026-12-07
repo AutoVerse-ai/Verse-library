@@ -39,7 +39,7 @@ def initial_state(track: Track, k: float, u=(0.0, 0.0), e_own=(0.0, 0.0, 0.0), m
 class RacingDrone(BaseAgent):
     def __init__(self, id, track: Track, file_name: str, model: str = "full", speed: float = 5.0,
                  perception: PerceptionParams = PerceptionParams(), quad: QuadParams = QuadParams(),
-                 u_table=None, dt: float = 0.02):
+                 u_table=None, dt: float = 0.02, stop_at_event: bool = True):
         super().__init__(id, code=None, file_name=file_name)
         self.track = track
         self.gates = track.sequence()
@@ -49,11 +49,13 @@ class RacingDrone(BaseAgent):
         self.perc = perception
         self.u_table = np.ones((len(self.gates), 2)) if u_table is None else np.asarray(u_table, float)
         self.dt = dt
+        # Simulation: stop at the first enabled transition (Verse takes it there). Reachability needs full traces.
+        self.stop_at_event = stop_at_event
 
     # ---- one control step: perception outputs for state s in mode `mode` ----
     def _sense(self, s, mode):
         g = int(round(s[IX["gate"]]))
-        if g >= len(self.gates) or mode == "Crashed":
+        if g >= len(self.gates) or self._crashed:
             s[IX["detected"]] = 0.0
             s[IX["d_est"]] = s[IX["d_true"]] = s[IX["skip_margin"]] = 99.0
             return None
@@ -99,6 +101,8 @@ class RacingDrone(BaseAgent):
 
     def _event(self, s, mode) -> bool:
         """True when racing_logic enables a transition in state s (kept in step with racing_logic.py)."""
+        if self._crashed:
+            return False
         if s[IX["armed"]] > 0.5 and s[IX["d_true"]] < 0:
             return True
         if mode == "Approach":
@@ -108,6 +112,7 @@ class RacingDrone(BaseAgent):
         return False
 
     def TC_simulate(self, mode, init, time_bound, time_step, lane_map=None):
+        self._crashed = isinstance(mode, (tuple, list)) and len(mode) > 1 and mode[1] == "Collided"
         mode = mode[0] if isinstance(mode, (tuple, list)) else mode
         n = int(round(time_bound / time_step))
         trace = np.zeros((n + 1, len(FIELDS) + 1))
@@ -119,7 +124,7 @@ class RacingDrone(BaseAgent):
             trace[i, 1:] = s
             if i == n:
                 break
-            if i > 0 and self._event(s, mode):  # Verse takes the transition here; the rest of the trace is unused
+            if self.stop_at_event and i > 0 and self._event(s, mode):  # Verse takes the transition here; the rest of the trace is unused
                 trace[i + 1:, 0] = np.arange(i + 1, n + 1) * time_step
                 trace[i + 1:, 1:] = s
                 break
