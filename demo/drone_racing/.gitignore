@@ -2,3 +2,4 @@ scores*.csv
 *.png
 *.gif
 *.pkl
+_reach_logic_*.py
